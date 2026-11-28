@@ -312,7 +312,7 @@
     var nav = null;
     if (tienda) {
       nav = el("nav", { class: "r-nav", "aria-label": "Pantallas del relator" }, [
-        ["instrucciones", "1", "📋 Instrucciones"], ["tendedero", "2", "🧺 Tendedero"], ["resumen", "3", "✨ Resumen"]
+        ["instrucciones", "1", "📋 Instrucciones"], ["tendedero", "2", "🧺 Tendedero"], ["resumen", "3", "✨ Resumen"], ["cierre", "4", "🎉 Cierre"]
       ].map(function (o) {
         return el("button", { type: "button", class: o[0] === activa ? "on" : "", "aria-current": o[0] === activa ? "page" : null, onclick: function () { ir("?tienda=" + tiendaId + "&vista=" + o[0]); } },
           [el("span", { class: "n", text: o[1] }), o[2]]);
@@ -333,13 +333,71 @@
         el("div", { class: "right" }, [nav || el("div", { class: "tab", text: "✨ Resumen" }), el("div", { class: "headrow" }, [opts.head || null, qr])])
       ]),
       contenido,
-      el("footer", { class: "s-foot" }, [clioFoot(), el("div", { class: "tools" }, [
-        estado,
+      el("footer", { class: "s-foot" }, [clioFoot(), el("div", { class: "tools" }, [estado].concat(opts.tools || []).concat([
+        el("button", { type: "button", text: "⌨️ Atajos", title: "1-4: pantallas · Espacio: reloj · R: recorrer · F: pantalla completa · Esc: cerrar", onclick: function () { aviso("⌨️ 1-4 pantallas · Espacio reloj · R recorrer · F pantalla completa · Esc cerrar"); } }),
         el("button", { type: "button", text: "🏬 Cambiar de tienda", onclick: function () { ir("?vista=relator"); } }),
         full
-      ])])
+      ]))])
     ]));
+    document.addEventListener("keydown", function (e) {
+      var tg = e.target;
+      if (ZOOM_ABIERTO || e.metaKey || e.ctrlKey || e.altKey || (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA"))) return;
+      var vistas = { "1": "instrucciones", "2": "tendedero", "3": "resumen", "4": "cierre" };
+      if (tienda && vistas[e.key] && vistas[e.key] !== activa) ir("?tienda=" + tiendaId + "&vista=" + vistas[e.key]);
+      else if (e.key === " " && RELOJ_ACTIVO) { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); RELOJ_ACTIVO.toggle(); }
+      else if (e.key === "f" || e.key === "F") full.click();
+      else if ((e.key === "r" || e.key === "R") && ATAJOS.r) ATAJOS.r();
+    });
     return estado;
+  }
+  var RELOJ_ACTIVO = null, ATAJOS = {}, ZOOM_ABIERTO = false;
+
+  // ---------- campanita al terminar el reloj ----------
+  var AC = null;
+  function audioListo() { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch (e) {} }
+  document.addEventListener("pointerdown", audioListo);
+  function campana() {
+    try {
+      audioListo(); if (!AC) return;
+      [0, 0.4, 0.8].forEach(function (d, i) {
+        [880, 1320].forEach(function (f, j) {
+          var o = AC.createOscillator(), g = AC.createGain(), t0 = AC.currentTime + d;
+          o.type = "sine"; o.frequency.value = f * (i === 2 ? 1.25 : 1);
+          g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(j ? 0.08 : 0.25, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.2);
+          o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + 1.3);
+        });
+      });
+    } catch (e) {}
+  }
+
+  // ---------- tarjeta en grande ----------
+  function zoom(lista, i, t) {
+    var caja = el("div", { class: "zoom", role: "dialog", "aria-modal": "true" });
+    function pinta() {
+      var c = lista[i];
+      clear(caja);
+      caja.appendChild(el("div", { class: "zoom-card", style: "background:" + t.color + ";color:" + t.texto }, [
+        el("div", { class: "zoom-t", text: t.emoji + " " + t.titulo }),
+        el("p", { class: "zoom-txt", text: c.texto }),
+        el("div", { class: "zoom-by", text: (c.nombre ? c.nombre + " · " : "") + rolEmoji(c.rol) + " " + (c.rol || "Participante") })
+      ]));
+      caja.appendChild(el("div", { class: "zoom-nav" }, [
+        el("button", { type: "button", text: "←", "aria-label": "Anterior", disabled: i === 0 ? "disabled" : null, onclick: function (e) { e.stopPropagation(); if (i > 0) { i--; pinta(); } } }),
+        el("span", { text: (i + 1) + " / " + lista.length }),
+        el("button", { type: "button", text: "→", "aria-label": "Siguiente", disabled: i >= lista.length - 1 ? "disabled" : null, onclick: function (e) { e.stopPropagation(); if (i < lista.length - 1) { i++; pinta(); } } }),
+        el("button", { type: "button", text: "✕ Cerrar", onclick: function (e) { e.stopPropagation(); cerrar(); } })
+      ]));
+    }
+    function tecla(e) {
+      if (e.key === "Escape") { e.stopPropagation(); cerrar(); }
+      else if (e.key === "ArrowRight" && i < lista.length - 1) { i++; pinta(); }
+      else if (e.key === "ArrowLeft" && i > 0) { i--; pinta(); }
+    }
+    function cerrar() { document.removeEventListener("keydown", tecla, true); if (caja.parentNode) caja.parentNode.removeChild(caja); ZOOM_ABIERTO = false; }
+    caja.addEventListener("click", function (e) { if (e.target === caja) cerrar(); });
+    document.addEventListener("keydown", tecla, true);
+    ZOOM_ABIERTO = true;
+    pinta(); document.body.appendChild(caja);
   }
   function bucle(fn, estado) {
     function ciclo() {
@@ -408,11 +466,13 @@
         if (r.fin) r.fin = Date.now() + ms; else r.restante = ms;
         relojGuardar(r);
       }
-      editor.classList.add("hidden"); cifra.classList.remove("hidden"); pintar();
+      editor.classList.add("hidden"); cifra.classList.remove("hidden"); editor.blur(); pintar();
     }
     editor.addEventListener("keydown", function (e) { if (e.key === "Enter") aplicar(); if (e.key === "Escape") { editando = false; editor.classList.add("hidden"); cifra.classList.remove("hidden"); } });
     editor.addEventListener("blur", aplicar);
+    RELOJ_ACTIVO = { toggle: function () { play.click(); } };
     play.addEventListener("click", function () {
+      audioListo();
       if (r.fin) { r.restante = Math.max(0, r.fin - Date.now()); r.fin = null; }
       else { if (r.restante <= 0) r.restante = MOM[r.momento].min * 60000; r.fin = Date.now() + r.restante; }
       relojGuardar(r); pintar();
@@ -431,7 +491,7 @@
       box.classList.toggle("urgente", !!r.fin && ms > 0 && ms <= 30000);
       box.classList.toggle("fin", ms <= 0);
       play.textContent = r.fin && ms > 0 ? "⏸ Pausar" : "▶ Iniciar";
-      if (r.fin && ms <= 0) { r = { momento: r.momento, restante: 0, fin: null }; relojGuardar(r); }
+      if (r.fin && ms <= 0) { if (Date.now() - r.fin < 3000) campana(); r = { momento: r.momento, restante: 0, fin: null }; relojGuardar(r); }
       if (alCambiar && ultimo !== r.momento) { ultimo = r.momento; alCambiar(m); }
     }
     pintar();
@@ -448,6 +508,8 @@
 
   // ---------- 1 · instrucciones ----------
   function vistaInstrucciones() {
+    var contN = el("b", { text: "0" }), contT = el("span", { text: "personas ya respondieron" }), ultimoN = null;
+    var cont = el("div", { class: "ins-cont" }, [el("span", { class: "em", text: "👥" }), contN, contT]);
     var pasos = [
       ["📱", "Escanea el QR"],
       ["✍️", "Responde 3 preguntas"],
@@ -461,9 +523,17 @@
     }));
     var contenido = el("div", { class: "ins" }, [
       el("div", { class: "ins-left" }, [lista, temas]),
-      el("div", { class: "ins-right" }, [qrSvg(url("?tienda=" + tiendaId), el("div", { class: "bigqr", "aria-label": "Código QR para participar" })), reloj(true)])
+      el("div", { class: "ins-right" }, [qrSvg(url("?tienda=" + tiendaId), el("div", { class: "bigqr", "aria-label": "Código QR para participar" })), cont, reloj(true)])
     ]);
-    pantalla("instrucciones", contenido);
+    var estadoI = pantalla("instrucciones", contenido);
+    bucle(function () {
+      return traer(tiendaId).then(function (resp) {
+        var n = resp.length;
+        if (ultimoN !== null && n !== ultimoN) { cont.classList.remove("pulse"); void cont.offsetWidth; cont.classList.add("pulse"); }
+        ultimoN = n; contN.textContent = String(n);
+        contT.textContent = n === 1 ? "persona ya respondió" : "personas ya respondieron";
+      });
+    }, estadoI);
   }
 
   // ---------- 2 · tendedero ----------
@@ -487,7 +557,22 @@
         cols[t.id].sec.classList.toggle("tenue", !!m.tema && m.tema !== t.id);
       });
     }
-    var estado = pantalla("tendedero", lines, { qr: true, head: reloj(false, destacar) });
+    var recorriendo = false, acum = {}, pausa = {};
+    var bRec = el("button", { type: "button", text: "▶ Recorrer", title: "Las cuerdas bajan solas (tecla R)", onclick: function () { toggleRec(); } });
+    function toggleRec() { recorriendo = !recorriendo; bRec.textContent = recorriendo ? "⏸ Detener recorrido" : "▶ Recorrer"; bRec.classList.toggle("on", recorriendo); }
+    ATAJOS.r = toggleRec;
+    setInterval(function () {
+      if (!recorriendo || ZOOM_ABIERTO) return;
+      C.TEMAS.forEach(function (t) {
+        var c = cols[t.id].cards, id = t.id, now = Date.now(), max = c.scrollHeight - c.clientHeight;
+        if (max <= 2 || (pausa[id] && now < pausa[id])) return;
+        if (acum[id] === undefined || Math.abs(acum[id] - c.scrollTop) > 3) acum[id] = c.scrollTop;
+        acum[id] += 0.6;
+        if (acum[id] >= max) { pausa[id] = now + 3800; acum[id] = 0; setTimeout(function () { c.scrollTo({ top: 0, behavior: "smooth" }); }, 2500); return; }
+        c.scrollTop = acum[id];
+      });
+    }, 30);
+    var estado = pantalla("tendedero", lines, { qr: true, head: reloj(false, destacar), tools: [bRec] });
 
     bucle(function () {
       return traer(tiendaId).then(function (resp) {
@@ -499,9 +584,9 @@
           var sc = box.cards.scrollTop;
           clear(box.cards);
           if (!lista.length) { box.cards.appendChild(el("p", { class: "empty", text: "📱 ¡Cuelga la primera!" })); return; }
-          lista.slice(0, C.MAX_TARJETAS_POR_TEMA).forEach(function (c) {
+          lista.slice(0, C.MAX_TARJETAS_POR_TEMA).forEach(function (c, i) {
             var by = (c.nombre ? c.nombre + " · " : "") + rolEmoji(c.rol) + " " + (c.rol || "Participante");
-            box.cards.appendChild(el("div", { class: "card" + (primera ? " entra" : "") + (!primera && !vistos[c.id] ? " nueva" : ""), style: "background:" + t.color + ";color:" + t.texto }, [
+            box.cards.appendChild(el("div", { class: "card" + (primera ? " entra" : "") + (!primera && !vistos[c.id] ? " nueva" : ""), style: "background:" + t.color + ";color:" + t.texto, role: "button", tabindex: "0", title: "Ver en grande", onclick: function () { zoom(lista, i, t); } }, [
               el("span", { class: "clip", "aria-hidden": "true" }), el("p", { text: c.texto }), el("div", { class: "by", text: by })
             ]));
           });
@@ -514,6 +599,39 @@
         resp.forEach(function (r) { vistos[r.id + "-v"] = true; });
         tarjetas.forEach(function (c) { vistos[c.id] = true; });
         primera = false;
+      });
+    }, estado);
+  }
+
+  // ---------- 4 · cierre ----------
+  function vistaCierre() {
+    var nP = el("div", { class: "v", text: "0" }), nT = el("div", { class: "v", text: "0" });
+    var frase = el("p", { class: "cierre-frase" }), quien = el("div", { class: "cierre-quien" });
+    var box = el("div", { class: "cierre" }, [
+      el("div", { class: "cierre-big", text: "¡Gracias, " + tienda.nombre + "! 💙" }),
+      el("div", { class: "cierre-stats" }, [
+        el("div", { class: "res-stat" }, [nP, el("div", { class: "l", text: "👥 personas" })]),
+        el("div", { class: "res-stat" }, [nT, el("div", { class: "l", text: "🗂️ tarjetas" })])
+      ]),
+      el("div", { class: "cierre-2027" }, [el("div", { class: "cierre-t", text: "🌱 Así nos proyectamos 2027" }), frase, quien]),
+      el("div", { class: "cierre-lema", text: "Hagamos que siga pasando" })
+    ]);
+    var estado = pantalla("cierre", box);
+    var suenos = [], k = 0, primera = true;
+    function rotar() {
+      if (!suenos.length) { frase.textContent = "📱 Aún no hay respuestas para 2027"; quien.textContent = ""; return; }
+      var c = suenos[k % suenos.length]; k++;
+      frase.textContent = "“" + c.texto + "”";
+      quien.textContent = (c.nombre ? c.nombre + " · " : "") + rolEmoji(c.rol) + " " + c.rol;
+      frase.classList.remove("fade"); void frase.offsetWidth; frase.classList.add("fade");
+    }
+    setInterval(rotar, 6000);
+    bucle(function () {
+      return traer(tiendaId).then(function (resp) {
+        var tj = aTarjetas(resp);
+        nP.textContent = String(resp.length); nT.textContent = String(tj.length);
+        suenos = tj.filter(function (c) { return c.tema === "sueno"; });
+        if (primera) { primera = false; rotar(); }
       });
     }, estado);
   }
@@ -672,6 +790,7 @@
   else if (vista === "relator") vistaRelatorInicio();
   else if ((vista === "resumen" || vista === "tablero") && (tienda || tiendaId === "todas")) vistaResumen();
   else if (tienda && vista === "instrucciones") vistaInstrucciones();
+  else if (tienda && vista === "cierre") vistaCierre();
   else if (tienda && (vista === "tendedero" || vista === "pantalla")) vistaTendedero();
   else if (vista) vistaRelatorInicio();
   else vistaParticipar();
