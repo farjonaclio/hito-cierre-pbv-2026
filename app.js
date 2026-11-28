@@ -97,164 +97,149 @@
   //  CELULAR
   // =====================================================================
   function vistaParticipar() {
-    var s = { paso: 0, volver: false, tienda: tienda ? tiendaId : "", rol: "", nombre: "", anonimo: false, autorizacion: false, experiencia: 0, comentario: "", logro: "", mejora: "", sueno: "" };
-    var PASOS = ["inicio", "quien", "experiencia"].concat(C.TEMAS.map(function (t) { return t.id; })).concat(["revisar"]);
-    var REVISAR = PASOS.length - 1;
+    var s = { paso: 0, volver: false, tienda: tienda ? tiendaId : "", rol: "", nombre: "", anonimo: false, autorizacion: false, experiencia: 0, comentario: "", logro: "", mejora: "", sueno: "", dir: 1 };
+    var PASOS = ["inicio", "rol", "nombre", "experiencia"].concat(C.TEMAS.map(function (t) { return t.id; })).concat(["comentario", "revisar"]);
+    var REVISAR = PASOS.length - 1, TOTAL = PASOS.length - 1;
+    document.body.classList.add("ap-body");
 
-    function shell(tabTxt, eyebrow, titulo, body, actions) {
+    function ir(n) { s.dir = n >= s.paso ? 1 : -1; s.paso = n; render(); }
+    function atras() { if (s.volver) { s.volver = false; ir(REVISAR); } else if (s.paso > 0) ir(s.paso - 1); }
+    function siguiente() { if (s.volver) { s.volver = false; ir(REVISAR); } else ir(s.paso + 1); }
+
+    // Pantalla tipo app: barra superior fija, contenido, botón fijo abajo.
+    function pantalla(o) {
       clear(app);
-      var bar = el("div", { class: "bar", "aria-hidden": "true" });
-      for (var i = 1; i < PASOS.length; i++) bar.appendChild(el("span", { class: i <= s.paso ? "on" : "" }));
       var t = C.TIENDAS[s.tienda];
-      app.appendChild(el("div", { class: "phone" }, [
-        demoBanner(),
-        el("div", { class: "p-head" }, [
-          el("div", { class: "who" }, [el("img", { src: "pbv-sello.png", alt: "Plan Buen Vecino IKEA" }), "PBV 2026" + (t && s.paso > 0 ? " · " + t.emoji + " " + t.nombre : "")]),
-          el("div", { class: "tab", text: tabTxt })
-        ]),
-        s.paso > 0 ? bar : null,
-        el("div", { class: "p-title" }, [eyebrow ? el("div", { class: "eyebrow", text: eyebrow }) : null, el("h1", { text: titulo })]),
-        el("div", { class: "p-body" }, body),
-        actions ? el("div", { class: "actions" }, actions) : null,
-        el("div", { class: "p-foot" }, [clioFoot()])
-      ]));
+      var top = el("header", { class: "ap-top" }, [
+        s.paso > 0 ? el("button", { type: "button", class: "ap-back", "aria-label": s.volver ? "Volver a revisar" : "Atrás", onclick: atras, text: "←" }) : el("img", { class: "ap-sello", src: "pbv-sello.png", alt: "Plan Buen Vecino IKEA" }),
+        el("div", { class: "ap-where", text: s.paso > 0 && t ? t.emoji + " " + t.nombre : "Plan Buen Vecino" }),
+        s.paso > 0 ? el("div", { class: "ap-step", text: Math.min(s.paso, TOTAL) + "/" + TOTAL }) : el("div", { class: "ap-step" })
+      ]);
+      var prog = el("div", { class: "ap-prog" }, [el("span", { style: "width:" + Math.round(100 * s.paso / TOTAL) + "%" })]);
+      var body = el("main", { class: "ap-body-in " + (s.dir > 0 ? "in-r" : "in-l") }, [
+        o.chip ? el("div", { class: "ap-chip", style: "background:" + o.chip.color + ";color:" + o.chip.texto, text: o.chip.txt }) : null,
+        o.emoji ? el("div", { class: "ap-emoji", text: o.emoji }) : null,
+        el("h1", { class: "ap-h1", text: o.titulo }),
+        o.sub ? el("p", { class: "ap-sub", text: o.sub }) : null
+      ].concat(o.body || []));
+      var foot = o.boton ? el("footer", { class: "ap-foot" }, [].concat(o.boton)) : null;
+      app.appendChild(el("div", { class: "ap" }, [demoBanner(), top, prog, body, foot]));
       window.scrollTo(0, 0);
     }
-    function ir(n) { s.paso = n; render(); }
-    function pasoTxt() { return "Paso " + s.paso + " de " + (PASOS.length - 1); }
-    function error(n, msg) { n.textContent = msg; n.classList.remove("hidden"); }
-    // Botones de abajo: normales, o «volver a revisar» si se llegó desde «Editar».
-    function botones(atras, siguiente, validar) {
-      if (s.volver) {
-        return [el("button", { class: "btn pri", type: "button", text: "Listo, volver a revisar 👀", onclick: function () {
-          if (validar && !validar()) return;
-          s.volver = false; ir(REVISAR);
-        } })];
-      }
-      return [
-        el("button", { class: "btn sec", type: "button", text: "Atrás", onclick: function () { ir(atras); } }),
-        el("button", { class: "btn pri", type: "button", text: siguiente.txt || "Siguiente 👉", onclick: function () {
-          if (validar && !validar()) return;
-          ir(siguiente.n);
-        } })
-      ];
+    function btn(txt, fn, cls) { return el("button", { type: "button", class: "ap-btn " + (cls || "pri"), text: txt, onclick: fn }); }
+    // Lista de opciones grandes: tocar = elegir y avanzar.
+    function opciones(items, actual, elegir, cls) {
+      return el("div", { class: "ap-opts " + (cls || ""), role: "radiogroup" }, items.map(function (it) {
+        var on = actual === it.v;
+        return el("button", { type: "button", class: "ap-opt" + (on ? " on" : ""), role: "radio", "aria-checked": String(on), onclick: function (e) {
+          Array.prototype.forEach.call(e.currentTarget.parentNode.children, function (b) { b.classList.remove("on"); });
+          e.currentTarget.classList.add("on");
+          setTimeout(function () { elegir(it.v); }, 180);
+        } }, [el("span", { class: "em", text: it.emoji }), el("span", { class: "tx", text: it.txt })]);
+      }));
     }
 
     function render() {
       var p = PASOS[s.paso];
       if (p === "inicio") return inicio();
-      if (p === "quien") return quien();
+      if (p === "rol") return rol();
+      if (p === "nombre") return nombre();
       if (p === "experiencia") return experiencia();
+      if (p === "comentario") return comentario();
       if (p === "revisar") return revisar();
       return tema(TEMA[p]);
     }
 
     function inicio() {
-      var err = el("p", { class: "err hidden" });
-      var tiendas = el("div", { class: "tiendas-c", role: "radiogroup", "aria-label": "Tu tienda" }, Object.keys(C.TIENDAS).map(function (id) {
-        var on = s.tienda === id;
-        return el("button", { type: "button", class: "tienda-c" + (on ? " on" : ""), role: "radio", "aria-checked": String(on), onclick: function () { s.tienda = id; render(); } },
-          [el("span", { class: "em", text: C.TIENDAS[id].emoji }), C.TIENDAS[id].nombre]);
-      }));
-      var pasos = el("div", { class: "circs" }, C.TEMAS.map(function (t) {
-        return el("div", { class: "circ-item" }, [circulo(t.color, t.emoji, t.num), el("b", { text: t.titulo })]);
-      }));
-      shell("¡Hola! 👋", null, "Hagamos que siga pasando", [
-        el("div", {}, [el("label", { class: "lbl", text: "🏬 ¿En qué tienda estás?" }), tiendas]),
-        el("div", {}, [el("label", { class: "lbl", text: "✍️ Vamos a responder 3 cosas" }), pasos]),
-        err
-      ], [el("button", { class: "btn pri", type: "button", text: "Empezar 👉", onclick: function () {
-        if (!s.tienda) return error(err, "👆 Elige tu tienda para empezar.");
-        ir(1);
-      } })]);
+      pantalla({
+        titulo: "Hagamos que siga pasando",
+        sub: "3 preguntas sobre el Plan Buen Vecino 2026. Toma unos 3 minutos.",
+        body: [
+          el("div", { class: "ap-hero" }, C.TEMAS.map(function (t) { return circulo(t.color, t.emoji, null, "ap-c"); })),
+          el("p", { class: "ap-q", text: "¿En qué tienda estás?" }),
+          opciones(Object.keys(C.TIENDAS).map(function (id) { return { v: id, emoji: C.TIENDAS[id].emoji, txt: C.TIENDAS[id].nombre }; }), s.tienda,
+            function (v) { s.tienda = v; ir(1); }, "fila"),
+          el("div", { class: "ap-clio" }, [el("img", { src: "clio.png", alt: "CliO Consulting" })])
+        ]
+      });
     }
 
-    function quien() {
-      var err = el("p", { class: "err hidden" });
-      var chips = el("div", { class: "chips", role: "radiogroup", "aria-label": "¿Cómo participaste?" }, C.ROLES.map(function (r) {
-        return el("button", { type: "button", class: "chip" + (s.rol === r.id ? " on" : ""), role: "radio", "aria-checked": String(s.rol === r.id), onclick: function () { sync(); s.rol = r.id; render(); } },
-          [el("span", { class: "em", text: r.emoji }), r.id]);
-      }));
-      var nombre = el("input", { type: "text", id: "nombre", maxlength: "60", autocomplete: "name", placeholder: "Escribe tu nombre (opcional)" });
-      nombre.value = s.nombre;
-      var anon = el("input", { type: "checkbox", id: "anon" }); anon.checked = s.anonimo;
-      var aut = el("input", { type: "checkbox", id: "aut" }); aut.checked = s.autorizacion;
-      var autBox = el("label", { class: "check", for: "aut" }, [aut, el("span", { text: C.AUTORIZACION })]);
-      function sync() {
-        s.nombre = nombre.value.trim(); s.anonimo = anon.checked; s.autorizacion = aut.checked;
-        nombre.disabled = anon.checked;
-        autBox.classList.toggle("hidden", anon.checked || !s.nombre);
-      }
-      nombre.addEventListener("input", sync); anon.addEventListener("change", sync); aut.addEventListener("change", sync);
-      sync();
-      shell(pasoTxt(), "Paso 1 · ¿Quién eres?", "Cuéntanos de ti 👋", [
-        el("div", {}, [el("label", { class: "lbl", text: "🙋 ¿Cómo participaste?" }), chips]),
-        el("div", {}, [el("label", { class: "lbl", for: "nombre", text: "✍️ Tu nombre" }), nombre]),
-        el("label", { class: "check", for: "anon" }, [anon, el("span", { text: "🙈 Prefiero participar de forma anónima" })]),
-        autBox,
-        err
-      ], botones(0, { n: 2 }, function () {
-        sync();
-        if (!s.rol) { error(err, "👆 Elige cómo participaste."); return false; }
-        if (s.nombre && !s.anonimo && !s.autorizacion) { error(err, "Autoriza tu nombre o marca 🙈 anónimo."); return false; }
-        return true;
-      }));
+    function rol() {
+      pantalla({
+        emoji: "🙋", titulo: "¿Cómo participaste este año?", sub: "Toca una opción.",
+        body: [opciones(C.ROLES.map(function (r) { return { v: r.id, emoji: r.emoji, txt: r.id }; }), s.rol, function (v) { s.rol = v; siguiente(); })]
+      });
+    }
+
+    function nombre() {
+      var inp = el("input", { type: "text", class: "ap-input", maxlength: "60", autocomplete: "given-name", placeholder: "Tu nombre", "aria-label": "Tu nombre" });
+      inp.value = s.anonimo ? "" : s.nombre;
+      var si = btn("✅ Sí, mostrar mi nombre", function () {
+        if (!inp.value.trim()) { inp.focus(); return; }
+        s.nombre = inp.value.trim(); s.anonimo = false; s.autorizacion = true; siguiente();
+      });
+      function upd() { si.disabled = !inp.value.trim(); }
+      inp.addEventListener("input", upd); upd();
+      pantalla({
+        emoji: "✍️", titulo: "¿Quieres que aparezca tu nombre?", sub: "Es opcional. Puedes participar sin nombre.",
+        body: [inp, el("p", { class: "ap-legal", text: C.AUTORIZACION })],
+        boton: [si, btn("🙈 Prefiero participar sin nombre", function () { s.nombre = ""; s.anonimo = true; s.autorizacion = false; siguiente(); }, "sec")]
+      });
     }
 
     function experiencia() {
-      var com = el("textarea", { id: "com", class: "corto", maxlength: String(C.MAX_CHARS), placeholder: "Escribe aquí (opcional)" });
-      com.value = s.comentario;
-      com.addEventListener("input", function () { s.comentario = com.value; });
-      var scale = el("div", { class: "scale", role: "radiogroup", "aria-label": "Tu experiencia en 2026" }, C.EXPERIENCIA.map(function (e) {
-        return el("button", { type: "button", class: s.experiencia === e.v ? "on" : "", role: "radio", "aria-checked": String(s.experiencia === e.v), "aria-label": e.txt, onclick: function () { s.experiencia = e.v; render(); } },
-          [el("span", { class: "em", text: e.emoji }), el("small", { text: e.txt })]);
-      }));
-      shell(pasoTxt(), "Paso 2 · Calentemos motores 🔥", "¿Cómo te fue en el PBV 2026?", [
-        scale,
-        el("div", {}, [el("label", { class: "lbl", for: "com", text: "💬 ¿Algo más que quieras contarnos?" }), com])
-      ], botones(1, { n: 3, txt: s.experiencia || s.comentario ? "Siguiente 👉" : "Saltar 👉" }));
+      pantalla({
+        emoji: "🔥", titulo: "¿Cómo te fue en el PBV 2026?", sub: "Toca una carita.",
+        body: [opciones(C.EXPERIENCIA.slice().reverse().map(function (e) { return { v: e.v, emoji: e.emoji, txt: e.txt }; }), s.experiencia, function (v) { s.experiencia = v; siguiente(); }, "caras")]
+      });
     }
 
     function tema(t) {
-      var ta = el("textarea", { id: "txt", maxlength: String(C.MAX_CHARS), placeholder: t.ayuda });
+      var ta = el("textarea", { class: "ap-ta", maxlength: String(C.MAX_CHARS), placeholder: t.ayuda, "aria-label": t.pregunta });
       ta.value = s[t.id];
-      var count = el("div", { class: "count" });
-      function upd() { s[t.id] = ta.value; count.textContent = ta.value.length + " / " + C.MAX_CHARS; }
+      var b = btn("", siguiente);
+      function upd() { s[t.id] = ta.value; b.textContent = ta.value.trim() ? (s.volver ? "Guardar ✓" : "Siguiente →") : (s.volver ? "Guardar ✓" : "Saltar esta pregunta"); b.className = "ap-btn " + (ta.value.trim() || s.volver ? "pri" : "sec"); }
       ta.addEventListener("input", upd); upd();
-      var ej = el("div", { class: "ideas" }, [
-        el("div", { class: "ideas-t", text: "💡 ¿Sin ideas? Inspírate con una (tócala y ajústala)" }),
-        el("div", { class: "ejemplos" }, t.ejemplos.map(function (x) {
-          return el("button", { type: "button", text: x, onclick: function () { ta.value = x; upd(); ta.focus(); } });
-        }))
-      ]);
-      shell(pasoTxt(), t.emoji + " " + t.titulo, t.pregunta, [
-        el("div", { class: "tema-line", style: "background:" + t.color }),
-        el("div", {}, [ta, count]),
-        ej
-      ], botones(s.paso - 1, { n: s.paso + 1 }));
+      var ideas = el("div", { class: "ap-ideas hidden" }, t.ejemplos.map(function (x) {
+        return el("button", { type: "button", text: x, onclick: function () { ta.value = x; upd(); ideas.classList.add("hidden"); verIdeas.classList.remove("hidden"); ta.focus(); } });
+      }));
+      var verIdeas = el("button", { type: "button", class: "ap-link", text: "💡 ¿Sin ideas? Ver ejemplos", onclick: function () { ideas.classList.remove("hidden"); verIdeas.classList.add("hidden"); } });
+      pantalla({
+        chip: { txt: t.emoji + " " + t.titulo, color: t.color, texto: t.texto }, titulo: t.pregunta,
+        body: [ta, verIdeas, ideas],
+        boton: [b]
+      });
+    }
+
+    function comentario() {
+      var ta = el("textarea", { class: "ap-ta corto", maxlength: String(C.MAX_CHARS), placeholder: "Escribe aquí (opcional)", "aria-label": "Comentario" });
+      ta.value = s.comentario;
+      var b = btn("", siguiente);
+      function upd() { s.comentario = ta.value; b.textContent = ta.value.trim() || s.volver ? (s.volver ? "Guardar ✓" : "Siguiente →") : "Saltar"; b.className = "ap-btn " + (ta.value.trim() || s.volver ? "pri" : "sec"); }
+      ta.addEventListener("input", upd); upd();
+      pantalla({ emoji: "💬", titulo: "¿Algo más que quieras contarnos?", sub: "Es opcional.", body: [ta], boton: [b] });
     }
 
     function revisar() {
-      var err = el("p", { class: "err hidden" });
-      function editar(n) { return el("button", { type: "button", class: "edit", text: "✏️ Editar", onclick: function () { s.volver = true; ir(n); } }); }
+      var err = el("p", { class: "ap-err hidden" });
+      function fila(txt, n, extra) {
+        return el("button", { type: "button", class: "ap-rev" + (extra ? " " + extra.cls : ""), style: extra ? extra.style : null, onclick: function () { s.volver = true; ir(n); } },
+          [el("span", { class: "tx", text: txt }), el("span", { class: "ed", text: "✏️" })]);
+      }
       var exp = C.EXPERIENCIA.filter(function (e) { return e.v === s.experiencia; })[0];
-      var quienTxt = (s.nombre && !s.anonimo && s.autorizacion ? s.nombre : "🙈 Anónimo") + " · " + rolEmoji(s.rol) + " " + s.rol;
       var filas = [
-        el("div", { class: "rev-row" }, [el("span", { text: quienTxt }), editar(1)]),
-        el("div", { class: "rev-row" }, [el("span", { text: exp ? exp.emoji + " " + exp.txt + (s.comentario.trim() ? " · 💬 " + s.comentario.trim() : "") : (s.comentario.trim() ? "💬 " + s.comentario.trim() : "Sin calificación") }), editar(2)])
+        fila(rolEmoji(s.rol) + " " + s.rol, 1),
+        fila(s.nombre && s.autorizacion ? "✍️ " + s.nombre : "🙈 Sin nombre", 2),
+        fila(exp ? exp.emoji + " " + exp.txt : "Sin calificación", 3)
       ];
-      var prev = el("div", { class: "preview" }, C.TEMAS.map(function (t, i) {
+      C.TEMAS.forEach(function (t, i) {
         var txt = s[t.id].trim();
-        var head = el("div", { class: "mini-h" }, [el("b", { text: t.emoji + " " + t.titulo }), editar(3 + i)]);
-        return txt
-          ? el("div", { class: "mini", style: "background:" + t.color + ";color:" + t.texto }, [head, txt])
-          : el("div", { class: "mini vacia" }, [head, "Sin respuesta"]);
-      }));
-      var back = el("button", { class: "btn sec", type: "button", text: "Atrás", onclick: function () { ir(s.paso - 1); } });
-      var send = el("button", { class: "btn pri", type: "button", text: "Colgar en el tendedero 🚀", onclick: function () {
-        var alguna = C.TEMAS.some(function (t) { return s[t.id].trim(); });
-        if (!alguna) return error(err, "✍️ Escribe al menos una respuesta antes de enviar.");
-        send.disabled = true; back.disabled = true; send.textContent = "Enviando…";
+        filas.push(fila(t.emoji + " " + (txt || "Sin respuesta"), 4 + i, txt ? { cls: "tarjeta", style: "background:" + t.color + ";color:" + t.texto } : { cls: "vacia" }));
+      });
+      filas.push(fila(s.comentario.trim() ? "💬 " + s.comentario.trim() : "💬 Agregar un comentario (opcional)", 7, s.comentario.trim() ? null : { cls: "vacia" }));
+      var send = btn("Colgar en el tendedero 🚀", function () {
+        if (!C.TEMAS.some(function (t) { return s[t.id].trim(); })) { err.textContent = "✍️ Escribe al menos una respuesta."; err.classList.remove("hidden"); return; }
+        send.disabled = true; send.textContent = "Enviando…";
         var conNombre = !s.anonimo && !!s.nombre && s.autorizacion;
         var payload = { tienda: s.tienda, rol: s.rol, nombre: conNombre ? s.nombre : "", anonimo: !conNombre, autorizacion: conNombre, experiencia: s.experiencia || null, comentario: s.comentario.trim() };
         C.TEMAS.forEach(function (t) { payload[t.id] = s[t.id].trim(); });
@@ -262,28 +247,24 @@
           if (!r || !r.ok) throw new Error((r && r.error) || "error");
           gracias();
         }).catch(function () {
-          error(err, "😕 No pudimos enviar tus respuestas. Revisa tu conexión e inténtalo de nuevo.");
-          send.disabled = false; back.disabled = false; send.textContent = "Colgar en el tendedero 🚀";
+          err.textContent = "😕 No se pudo enviar. Revisa tu conexión e intenta de nuevo."; err.classList.remove("hidden");
+          send.disabled = false; send.textContent = "Colgar en el tendedero 🚀";
         });
-      } });
-      shell(pasoTxt(), "Último paso 👀", "Así se verán tus tarjetas", [
-        el("div", { class: "rev" }, filas),
-        prev, err
-      ], [back, send]);
+      });
+      pantalla({ emoji: "👀", titulo: "Revisa tus respuestas", sub: "Toca una para cambiarla.", body: [el("div", { class: "ap-revs" }, filas), err], boton: [send] });
     }
 
     function gracias() {
       clear(app);
-      var t = C.TIENDAS[s.tienda];
-      app.appendChild(el("div", { class: "phone" }, [
-        el("div", { class: "p-head" }, [el("div", { class: "who" }, [el("img", { src: "pbv-sello.png", alt: "Plan Buen Vecino IKEA" }), "PBV 2026 · " + t.emoji + " " + t.nombre]), el("div", { class: "tab", text: "¡Listo!" })]),
-        el("div", { class: "p-body thanks" }, [
-          el("div", { class: "em", text: "🎉" }),
-          el("div", { class: "big", text: "¡Gracias! Tus tarjetas ya están en el tendedero." }),
-          el("p", { text: "Mira la pantalla 👀 Hagamos que siga pasando 💙" }),
-          el("button", { class: "btn sec", type: "button", text: "Responder de nuevo", onclick: function () { vistaParticipar(); } })
+      app.appendChild(el("div", { class: "ap" }, [
+        el("main", { class: "ap-body-in ap-gracias" }, [
+          el("div", { class: "ap-big", text: "🎉" }),
+          el("h1", { class: "ap-h1", text: "¡Gracias!" }),
+          el("p", { class: "ap-sub", text: "Tus tarjetas ya están en el tendedero. Mira la pantalla 👀" }),
+          el("p", { class: "ap-tag", text: "Hagamos que siga pasando 💙" }),
+          el("div", { class: "ap-clio" }, [el("img", { src: "clio.png", alt: "CliO Consulting" })])
         ]),
-        el("div", { class: "p-foot" }, [clioFoot()])
+        el("footer", { class: "ap-foot" }, [btn("Responder otra vez", function () { location.reload(); }, "sec")])
       ]));
     }
 
