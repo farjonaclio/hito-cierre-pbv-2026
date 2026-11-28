@@ -9,8 +9,8 @@ window.HITO_CONFIG = {
   // Largo máximo de cada respuesta.
   MAX_CHARS: 160,
 
-  // Tarjetas visibles por cuerda en el tendedero (las más recientes).
-  MAX_TARJETAS_POR_TEMA: 12,
+  // Tope de tarjetas por cuerda en el tendedero (cada cuerda tiene su propio scroll).
+  MAX_TARJETAS_POR_TEMA: 500,
 
   // Momentos de la actividad, cada uno con su propio tiempo en el reloj del relator.
   // "tema" enlaza el momento con una cuerda del tendedero (se destaca mientras corre).

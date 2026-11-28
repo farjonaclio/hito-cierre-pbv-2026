@@ -308,3 +308,15 @@ textarea.corto { min-height: 80px; }
 .reloj.expandido .rl-cerrar { display: block; position: absolute; top: 3vh; right: 3vw; border: 0; background: var(--fondo); color: var(--azul); font-weight: 800; border-radius: 999px; padding: 1vh 1.6vw; font-size: 1.3vw; cursor: pointer; }
 .reloj.expandido.urgente .rl-cifra { animation: latido 1s ease-in-out infinite; }
 @media (max-width: 900px) { .rl-exp { width: 28px; height: 28px; font-size: 14px; } .rl-edit { font-size: 24px; } }
+
+/* scroll por cuerda: encabezados fijos, tarjetas desplazables */
+.big-screen { height: 100vh; min-height: 0; }
+.big-screen > .lines, .big-screen > .res { min-height: 0; }
+.res { overflow-y: auto; }
+.cards { overflow-y: auto; overflow-x: hidden; max-height: none; min-height: 0; padding: 2.2vh .5vw 3vh .3vw; scrollbar-width: thin; scrollbar-color: #C7D3E3 transparent; overscroll-behavior: contain; }
+.cards::-webkit-scrollbar { width: 8px; } .cards::-webkit-scrollbar-thumb { background: #C7D3E3; border-radius: 4px; }
+.rope { margin-bottom: 0; }
+@media (max-width: 900px) { .big-screen { height: auto; min-height: 100vh; } .cards { overflow: visible; } .res { overflow: visible; } }
+.card { animation: none; }
+.card.entra, .card.nueva { animation: hang .7s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .card.entra, .card.nueva { animation: none; } }

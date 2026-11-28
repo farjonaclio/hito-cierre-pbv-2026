@@ -515,14 +515,16 @@
           var lista = tarjetas.filter(function (c) { return c.tema === t.id; });
           var box = cols[t.id];
           box.k.textContent = String(lista.length);
+          var sc = box.cards.scrollTop;
           clear(box.cards);
           if (!lista.length) { box.cards.appendChild(el("p", { class: "empty", text: "📱 ¡Cuelga la primera!" })); return; }
           lista.slice(0, C.MAX_TARJETAS_POR_TEMA).forEach(function (c) {
             var by = (c.nombre ? c.nombre + " · " : "") + rolEmoji(c.rol) + " " + (c.rol || "Participante");
-            box.cards.appendChild(el("div", { class: "card" + (!primera && !vistos[c.id] ? " nueva" : ""), style: "background:" + t.color + ";color:" + t.texto }, [
+            box.cards.appendChild(el("div", { class: "card" + (primera ? " entra" : "") + (!primera && !vistos[c.id] ? " nueva" : ""), style: "background:" + t.color + ";color:" + t.texto }, [
               el("span", { class: "clip", "aria-hidden": "true" }), el("p", { text: c.texto }), el("div", { class: "by", text: by })
             ]));
           });
+          box.cards.scrollTop = sc;
         });
         if (!primera) {
           var nuevas = resp.filter(function (r) { return !vistos[r.id + "-v"]; });
