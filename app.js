@@ -540,14 +540,26 @@
     C.TEMAS.forEach(function (t) {
       var k = el("span", { class: "circ-n", text: "0" });
       var cards = el("div", { class: "cards" });
+      var amp = el("span", { class: "col-amp", text: "⤢ Ampliar" });
       var sec = el("section", { class: "col", "aria-label": t.titulo }, [
-        el("div", { class: "col-head" }, [el("div", { class: "circ sm", style: "background:" + t.color }, [el("span", { class: "circ-em", text: t.emoji }), k]), el("h2", { text: t.titulo })]),
+        el("button", { type: "button", class: "col-head col-btn", title: "Ver solo esta sección", onclick: function () { enfocar(t.id); } }, [el("div", { class: "circ sm", style: "background:" + t.color }, [el("span", { class: "circ-em", text: t.emoji }), k]), el("h2", { text: t.titulo }), amp]),
         el("div", { class: "rope", style: "background:" + t.color }),
         cards
       ]);
-      cols[t.id] = { k: k, cards: cards, sec: sec };
+      cols[t.id] = { k: k, cards: cards, sec: sec, amp: amp };
       lines.appendChild(sec);
     });
+    // Ver una sola sección en todo el espacio (clic en el título; Esc o «Ver las tres» para volver).
+    var foco = null;
+    function enfocar(id) {
+      foco = foco === id ? null : id;
+      lines.classList.toggle("enfoque", !!foco);
+      C.TEMAS.forEach(function (t) {
+        cols[t.id].sec.classList.toggle("full", foco === t.id);
+        cols[t.id].amp.textContent = foco === t.id ? "✕ Ver las tres" : "⤢ Ampliar";
+      });
+    }
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && foco && !ZOOM_ABIERTO) enfocar(foco); });
     function destacar(m) {
       C.TEMAS.forEach(function (t) {
         cols[t.id].sec.classList.toggle("activa", m.tema === t.id);

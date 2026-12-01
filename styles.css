@@ -526,3 +526,33 @@ body.ap-body { background: #E9EEF4; }
 .reloj.linea .rl-moms button { width: 2.2vw; height: 2.2vw; font-size: 1vw; }
 
 .reloj.fin .rl-cifra { white-space: nowrap; font-size: 2.6vw !important; } .reloj.linea.fin .rl-cifra { font-size: 1.9vw !important; } .reloj.expandido.fin .rl-cifra { font-size: 12vw !important; }
+
+/* tendedero: una sección en todo el espacio */
+.col-btn { border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; width: 100%; font: inherit; color: inherit; }
+.col-amp { margin-left: auto; font-size: .8vw; font-weight: 800; color: var(--azul); background: var(--fondo); border-radius: 999px; padding: .5vh .9vw; opacity: 0; transition: opacity .2s; white-space: nowrap; }
+.col-btn:hover .col-amp, .col-btn:focus-visible .col-amp, .col.full .col-amp { opacity: 1; }
+.lines.enfoque { grid-template-columns: 1fr; }
+.lines.enfoque .col:not(.full) { display: none; }
+.col.full { opacity: 1 !important; }
+.col.full .col-head h2 { font-size: 1.8vw; }
+.col.full .circ.sm { width: 4vw; height: 4vw; } .col.full .circ.sm .circ-em { font-size: 2vw; }
+.col.full .cards { gap: 2.4vh 1.2vw; }
+.col.full .card { width: calc(25% - .9vw); padding: 3vh 1.2vw 1.8vh; }
+.col.full .card p { font-size: 1.5vw; }
+.col.full .card .by { font-size: 1vw; }
+@media (max-width: 900px) { .col-amp { opacity: 1; font-size: 12px; } .col.full .card { width: 100%; } .col.full .card p { font-size: 16px; } .col.full .col-head h2 { font-size: 20px; } }
+
+/* reloj desplegado: siempre en grande, gane quien gane */
+.reloj.expandido { position: fixed !important; inset: 0 !important; z-index: 50 !important; width: auto !important; height: auto !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 3vh !important; padding: 4vh 4vw !important; border-radius: 0 !important; background: var(--blanco) !important; }
+.reloj.expandido.urgente { background: var(--amarillo) !important; } .reloj.expandido.fin { background: #FDE2E1 !important; }
+.reloj.expandido .rl-moms { display: flex !important; flex-direction: row !important; gap: 1vw !important; }
+.reloj.expandido .rl-moms button { width: 5vw !important; height: 5vw !important; font-size: 2.4vw !important; }
+.reloj.expandido .rl-mid { min-width: 0 !important; gap: 1vh !important; }
+.reloj.expandido .rl-mom { font-size: 3vw !important; }
+.reloj.expandido .rl-cifra { font-size: 24vw !important; line-height: 1 !important; }
+.reloj.expandido.fin .rl-cifra { font-size: 12vw !important; }
+.reloj.expandido .rl-edit { font-size: 14vw !important; width: 6ch !important; }
+.reloj.expandido .rl-btns { display: flex !important; gap: 1vw !important; }
+.reloj.expandido .rl-btns button { font-size: 1.8vw !important; padding: 1.2vh 2vw !important; }
+.reloj.expandido .rl-exp { display: none !important; }
+.reloj.expandido .rl-cerrar { display: block !important; }
