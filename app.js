@@ -276,16 +276,24 @@
   // =====================================================================
 
   // Portada del relator: se elige la ciudad una sola vez.
+  function marcoTop(sub, nav) {
+    return el("header", { class: "r2-top" }, [
+      el("img", { class: "r2-sello", src: "pbv-sello.png", alt: "Plan Buen Vecino IKEA" }),
+      el("div", { class: "r2-tit" }, [el("h1", { text: "Hagamos que siga pasando" }), el("div", { class: "r2-sub", text: sub })]),
+      nav || el("div")
+    ]);
+  }
+  function marcoFoot(tools) {
+    return el("footer", { class: "r2-foot" }, [el("img", { class: "r2-clio", src: "clio.png", alt: "CliO Consulting" }), el("div", { class: "r2-tools" }, tools || [])]);
+  }
+  function qrMini() {
+    return el("div", { class: "r2-qr" }, [qrSvg(url("?tienda=" + tiendaId), el("div", { class: "code", "aria-label": "Código QR para participar" })), el("div", { class: "txt" }, [el("b", { text: "📱 Escanea" }), el("span", { text: "y participa" })])]);
+  }
+
   function vistaRelatorInicio() {
-    app.appendChild(el("div", { class: "big-screen" }, [
+    app.appendChild(el("div", { class: "big-screen r2" }, [
       demoBanner(),
-      el("header", { class: "s-head" }, [
-        el("div", {}, [
-          el("div", { class: "eyebrow" }, [el("img", { src: "pbv-sello.png", alt: "Plan Buen Vecino IKEA" }), "Plan Buen Vecino 2026 · Hito de cierre"]),
-          el("h1", { text: "Hagamos que siga pasando" })
-        ]),
-        el("div", { class: "right" }, [el("div", { class: "tab", text: "🎤 Relator" })])
-      ]),
+      marcoTop("Plan Buen Vecino 2026 · Hito de cierre · 🎤 Relator"),
       el("div", { class: "r-home" }, [
         el("h2", { text: "¿En qué tienda estamos hoy?" }),
         el("div", { class: "r-ciudades" }, Object.keys(C.TIENDAS).map(function (id) {
@@ -298,21 +306,17 @@
           el("a", { href: "?vista=moderar", text: "🛡️ Moderar respuestas (en otro computador)" })
         ])
       ]),
-      el("footer", { class: "s-foot" }, [clioFoot(), el("div", { class: "tools" }, [])])
+      marcoFoot([])
     ]));
   }
 
-  // Marco de las pantallas del relator, con pestañas 1-2-3 siempre visibles.
+  // Marco de las pantallas del relator: franja superior, franja de información opcional, contenido y pie.
   function pantalla(activa, contenido, opts) {
     opts = opts || {};
-    var qr = null;
-    if (opts.qr && tienda) {
-      qr = el("div", { class: "qr" }, [qrSvg(url("?tienda=" + tiendaId), el("div", { class: "code", "aria-label": "Código QR para participar" })), el("div", { class: "txt", text: "📱 Escanea y participa" })]);
-    }
     var nav = null;
     if (tienda) {
-      nav = el("nav", { class: "r-nav", "aria-label": "Pantallas del relator" }, [
-        ["instrucciones", "1", "📋 Instrucciones"], ["tendedero", "2", "🧺 Tendedero"], ["resumen", "3", "✨ Resumen"], ["cierre", "4", "🎉 Cierre"]
+      nav = el("nav", { class: "r2-nav", "aria-label": "Pantallas del relator" }, [
+        ["instrucciones", "1", "Instrucciones"], ["tendedero", "2", "Tendedero"], ["resumen", "3", "Resumen"], ["cierre", "4", "Cierre"]
       ].map(function (o) {
         return el("button", { type: "button", class: o[0] === activa ? "on" : "", "aria-current": o[0] === activa ? "page" : null, onclick: function () { ir("?tienda=" + tiendaId + "&vista=" + o[0]); } },
           [el("span", { class: "n", text: o[1] }), o[2]]);
@@ -322,22 +326,17 @@
     var full = el("button", { type: "button", text: "⛶ Pantalla completa", onclick: function () {
       if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen();
     } });
-    var nombreT = tienda ? tienda.emoji + " " + tienda.nombre : "Bogotá · Cali · Envigado";
-    app.appendChild(el("div", { class: "big-screen" }, [
+    var sub = "Plan Buen Vecino 2026 · " + (tienda ? tienda.emoji + " " + tienda.nombre : "Bogotá · Cali · Envigado");
+    app.appendChild(el("div", { class: "big-screen r2" }, [
       demoBanner(),
-      el("header", { class: "s-head" }, [
-        el("div", {}, [
-          el("div", { class: "eyebrow" }, [el("img", { src: "pbv-sello.png", alt: "Plan Buen Vecino IKEA" }), "Plan Buen Vecino 2026 · " + nombreT]),
-          el("h1", { text: "Hagamos que siga pasando" })
-        ]),
-        el("div", { class: "right" }, [nav || el("div", { class: "tab", text: "✨ Resumen" }), el("div", { class: "headrow" }, [opts.head || null, qr])])
-      ]),
+      marcoTop(sub, nav),
+      opts.strip || null,
       contenido,
-      el("footer", { class: "s-foot" }, [clioFoot(), el("div", { class: "tools" }, [estado].concat(opts.tools || []).concat([
+      marcoFoot([estado].concat(opts.tools || []).concat([
         el("button", { type: "button", text: "⌨️ Atajos", title: "1-4: pantallas · Espacio: reloj · R: recorrer · F: pantalla completa · Esc: cerrar", onclick: function () { aviso("⌨️ 1-4 pantallas · Espacio reloj · R recorrer · F pantalla completa · Esc cerrar"); } }),
         el("button", { type: "button", text: "🏬 Cambiar de tienda", onclick: function () { ir("?vista=relator"); } }),
         full
-      ]))])
+      ]))
     ]));
     document.addEventListener("keydown", function (e) {
       var tg = e.target;
@@ -349,6 +348,13 @@
       else if ((e.key === "r" || e.key === "R") && ATAJOS.r) ATAJOS.r();
     });
     return estado;
+  }
+  // Franja de información: título de la vista a la izquierda; reloj y QR a la derecha, a la misma altura.
+  function franja(icono, titulo, extra, derecha) {
+    return el("div", { class: "r2-strip" }, [
+      el("div", { class: "r2-strip-l" }, [el("span", { class: "r2-strip-ic", text: icono }), el("h2", { text: titulo })].concat(extra || [])),
+      el("div", { class: "r2-strip-r" }, derecha || [])
+    ]);
   }
   var RELOJ_ACTIVO = null, ATAJOS = {}, ZOOM_ABIERTO = false;
 
@@ -417,7 +423,8 @@
     return relojNuevo(C.MOMENTOS[0].id);
   }
   function relojGuardar(r) { try { localStorage.setItem(RELOJ_KEY, JSON.stringify(r)); } catch (e) {} }
-  function reloj(grande, alCambiar) {
+  function reloj(modo, alCambiar) {
+    var grande = modo === true || modo === "grande";
     var r = relojEstado(), ultimo = null, editando = false;
     var cifra = el("button", { type: "button", class: "rl-cifra", title: "Toca para cambiar el tiempo" });
     var editor = el("input", { type: "text", class: "rl-edit hidden", inputmode: "numeric", "aria-label": "Tiempo (minutos o mm:ss)" });
@@ -431,9 +438,9 @@
       if (r.fin) r.fin = Math.max(Date.now(), r.fin + ms); else r.restante = Math.max(0, r.restante + ms);
       relojGuardar(r); pintar();
     }
-    var box = el("div", { class: "reloj" + (grande ? " grande" : "") }, [
-      expandir, momentos, etiqueta,
-      el("div", { class: "rl-top" }, [cifra, editor]),
+    var box = el("div", { class: "reloj" + (grande ? " grande" : "") + (modo === "linea" ? " linea" : "") }, [
+      expandir, momentos,
+      el("div", { class: "rl-mid" }, [etiqueta, el("div", { class: "rl-top" }, [cifra, editor])]),
       el("div", { class: "rl-btns" }, [
         play,
         el("button", { type: "button", class: "rl-mas", text: "−1", title: "Quitar 1 minuto", onclick: function () { sumar(-60000); } }),
@@ -507,33 +514,23 @@
   }
 
   // ---------- 1 · instrucciones ----------
+  // Pasos y temas con el mismo componente: círculo + texto.
+  function ficha(color, emoji, num, txt) {
+    return el("div", { class: "r2-ficha" }, [circulo(color, emoji, num, "r2c"), el("b", { text: txt })]);
+  }
   function vistaInstrucciones() {
-    var contN = el("b", { text: "0" }), contT = el("span", { text: "personas ya respondieron" }), ultimoN = null;
-    var cont = el("div", { class: "ins-cont" }, [el("span", { class: "em", text: "👥" }), contN, contT]);
-    var pasos = [
-      ["📱", "Escanea el QR"],
-      ["✍️", "Responde 3 preguntas"],
-      ["🧺", "¡Cuelga tus tarjetas!"]
-    ];
-    var lista = el("div", { class: "ins-steps" }, pasos.map(function (p, i) {
-      return el("div", { class: "ins-step" }, [el("div", { class: "ins-n", text: String(i + 1) }), el("div", { class: "ins-em", text: p[0] }), el("b", { text: p[1] })]);
-    }));
-    var temas = el("div", { class: "ins-circs" }, C.TEMAS.map(function (t) {
-      return el("div", { class: "circ-item" }, [circulo(t.color, t.emoji, t.num, "lg"), el("b", { text: t.titulo })]);
-    }));
-    var contenido = el("div", { class: "ins" }, [
-      el("div", { class: "ins-left" }, [lista, temas]),
-      el("div", { class: "ins-right" }, [qrSvg(url("?tienda=" + tiendaId), el("div", { class: "bigqr", "aria-label": "Código QR para participar" })), cont, reloj(true)])
+    var pasos = [["📱", "Escanea el QR"], ["✍️", "Responde 3 preguntas"], ["🧺", "¡Cuelga tus tarjetas!"]];
+    var contenido = el("div", { class: "r2-ins" }, [
+      el("div", { class: "r2-ins-l" }, [
+        el("div", { class: "r2-sec" }, [el("h3", { text: "¿Cómo participar?" }), el("div", { class: "r2-fichas" }, pasos.map(function (p, i) { return ficha("#0058A3", p[0], i + 1, p[1]); }))]),
+        el("div", { class: "r2-sec" }, [el("h3", { text: "Las 3 preguntas" }), el("div", { class: "r2-fichas" }, C.TEMAS.map(function (t) { return ficha(t.color, t.emoji, t.num, t.titulo); }))])
+      ]),
+      el("div", { class: "r2-ins-r" }, [
+        el("div", { class: "r2-panel r2-qrbig" }, [qrSvg(url("?tienda=" + tiendaId), el("div", { class: "bigqr", "aria-label": "Código QR para participar" })), el("b", { text: "📱 Escanea y participa" })]),
+        el("div", { class: "r2-panel" }, [reloj("grande")])
+      ])
     ]);
-    var estadoI = pantalla("instrucciones", contenido);
-    bucle(function () {
-      return traer(tiendaId).then(function (resp) {
-        var n = resp.length;
-        if (ultimoN !== null && n !== ultimoN) { cont.classList.remove("pulse"); void cont.offsetWidth; cont.classList.add("pulse"); }
-        ultimoN = n; contN.textContent = String(n);
-        contT.textContent = n === 1 ? "persona ya respondió" : "personas ya respondieron";
-      });
-    }, estadoI);
+    pantalla("instrucciones", contenido);
   }
 
   // ---------- 2 · tendedero ----------
@@ -572,11 +569,13 @@
         c.scrollTop = acum[id];
       });
     }, 30);
-    var estado = pantalla("tendedero", lines, { qr: true, head: reloj(false, destacar), tools: [bRec] });
+    var total = el("span", { class: "r2-chip", text: "0 tarjetas" });
+    var estado = pantalla("tendedero", lines, { strip: franja("🧺", "Tendedero en vivo", [total], [reloj("linea", destacar), qrMini()]), tools: [bRec] });
 
     bucle(function () {
       return traer(tiendaId).then(function (resp) {
         var tarjetas = aTarjetas(resp);
+        total.textContent = tarjetas.length + (tarjetas.length === 1 ? " tarjeta" : " tarjetas");
         C.TEMAS.forEach(function (t) {
           var lista = tarjetas.filter(function (c) { return c.tema === t.id; });
           var box = cols[t.id];
@@ -604,34 +603,48 @@
   }
 
   // ---------- 4 · cierre ----------
+  // Carrusel: la tarjeta central en grande y las vecinas asomándose a los costados.
   function vistaCierre() {
-    var nP = el("div", { class: "v", text: "0" }), nT = el("div", { class: "v", text: "0" });
-    var frase = el("p", { class: "cierre-frase" }), quien = el("div", { class: "cierre-quien" });
+    var nP = el("b", { text: "0" }), nT = el("b", { text: "0" });
+    var pista = el("div", { class: "car-pista" }), puntos = el("div", { class: "car-puntos" });
+    var verde = TEMA.sueno;
     var box = el("div", { class: "cierre" }, [
       el("div", { class: "cierre-big", text: "¡Gracias, " + tienda.nombre + "! 💙" }),
       el("div", { class: "cierre-stats" }, [
-        el("div", { class: "res-stat" }, [nP, el("div", { class: "l", text: "👥 personas" })]),
-        el("div", { class: "res-stat" }, [nT, el("div", { class: "l", text: "🗂️ tarjetas" })])
+        el("span", { class: "r2-chip grande" }, ["👥 ", nP, " personas"]),
+        el("span", { class: "r2-chip grande" }, ["🗂️ ", nT, " tarjetas"])
       ]),
-      el("div", { class: "cierre-2027" }, [el("div", { class: "cierre-t", text: "🌱 Así nos proyectamos 2027" }), frase, quien]),
+      el("div", { class: "car" }, [el("div", { class: "car-t", text: "🌱 Así nos proyectamos 2027" }), pista, puntos]),
       el("div", { class: "cierre-lema", text: "Hagamos que siga pasando" })
     ]);
     var estado = pantalla("cierre", box);
     var suenos = [], k = 0, primera = true;
-    function rotar() {
-      if (!suenos.length) { frase.textContent = "📱 Aún no hay respuestas para 2027"; quien.textContent = ""; return; }
-      var c = suenos[k % suenos.length]; k++;
-      frase.textContent = "“" + c.texto + "”";
-      quien.textContent = (c.nombre ? c.nombre + " · " : "") + rolEmoji(c.rol) + " " + c.rol;
-      frase.classList.remove("fade"); void frase.offsetWidth; frase.classList.add("fade");
+    function tarjeta(c, cls) {
+      return el("div", { class: "car-card " + cls, style: "background:" + verde.color + ";color:" + verde.texto }, [
+        el("p", { text: "“" + c.texto + "”" }),
+        el("small", { text: (c.nombre ? c.nombre + " · " : "") + rolEmoji(c.rol) + " " + c.rol })
+      ]);
     }
-    setInterval(rotar, 6000);
+    function pintar(dir) {
+      clear(pista); clear(puntos);
+      var n = suenos.length;
+      if (!n) { pista.appendChild(el("p", { class: "car-vacio", text: "📱 Aún no hay respuestas para 2027" })); return; }
+      var i = ((k % n) + n) % n;
+      if (n > 2) pista.appendChild(tarjeta(suenos[(i - 1 + n) % n], "lado izq"));
+      pista.appendChild(tarjeta(suenos[i], "centro"));
+      if (n > 1) pista.appendChild(tarjeta(suenos[(i + 1) % n], "lado der"));
+      pista.classList.remove("mueve"); void pista.offsetWidth; if (dir) pista.classList.add("mueve");
+      if (n <= 12) for (var j = 0; j < n; j++) puntos.appendChild(el("span", { class: j === i ? "on" : "" }));
+      else puntos.appendChild(el("span", { class: "txt", text: (i + 1) + " / " + n }));
+    }
+    setInterval(function () { if (suenos.length > 1) { k++; pintar(1); } }, 6000);
     bucle(function () {
       return traer(tiendaId).then(function (resp) {
         var tj = aTarjetas(resp);
         nP.textContent = String(resp.length); nT.textContent = String(tj.length);
+        var antes = suenos.length;
         suenos = tj.filter(function (c) { return c.tema === "sueno"; });
-        if (primera) { primera = false; rotar(); }
+        if (primera || antes !== suenos.length) { primera = false; pintar(0); }
       });
     }, estado);
   }
@@ -654,49 +667,59 @@
 
   function vistaResumen() {
     var actual = tienda ? tiendaId : "todas";
-    var box = el("div", { class: "res" });
-    var estado = pantalla("resumen", box, { qr: !!tienda });
+    var nP = el("b", { text: "0" }), nT = el("b", { text: "0" });
+    var caras = el("span", { class: "r2-chip caras" });
+    var cols = {};
+    var grid = el("div", { class: "lines res2" }, C.TEMAS.map(function (t) {
+      var k = el("span", { class: "circ-n", text: "0" }), cuerpo = el("div", { class: "res2-body" });
+      cols[t.id] = { k: k, cuerpo: cuerpo };
+      return el("section", { class: "col", "aria-label": t.titulo }, [
+        el("div", { class: "col-head" }, [el("div", { class: "circ sm", style: "background:" + t.color }, [el("span", { class: "circ-em", text: t.emoji }), k]), el("h2", { text: t.titulo })]),
+        el("div", { class: "rope", style: "background:" + t.color }),
+        cuerpo
+      ]);
+    }));
+    var coms = el("div", { class: "res2-coms" });
+    var box = el("div", { class: "res2-wrap" }, [grid, coms]);
+    var estado = pantalla("resumen", box, {
+      strip: franja("✨", "Resumen en vivo", [el("span", { class: "r2-chip" }, ["👥 ", nP, " personas"]), el("span", { class: "r2-chip" }, ["🗂️ ", nT, " tarjetas"]), caras], tienda ? [qrMini()] : [])
+    });
     bucle(function () { return traer(actual).then(pintar); }, estado);
 
     function pintar(resp) {
-      clear(box);
       var tarjetas = aTarjetas(resp);
-      if (!resp.length) { box.appendChild(el("div", { class: "res-vacio" }, [el("div", { class: "em", text: "📱" }), el("p", { text: "Aún no hay respuestas. ¡Escanea el QR para empezar!" })])); return; }
-
-      // fila 1: personas, tarjetas y cómo nos fue
+      nP.textContent = String(resp.length); nT.textContent = String(tarjetas.length);
+      clear(caras);
       var conExp = resp.filter(function (r) { return r.experiencia; });
-      var caras = el("div", { class: "res-caras" }, C.EXPERIENCIA.slice().reverse().map(function (e) {
+      C.EXPERIENCIA.slice().reverse().forEach(function (e) {
         var n = conExp.filter(function (r) { return r.experiencia === e.v; }).length;
-        return el("div", { class: "res-cara" + (n ? "" : " cero") }, [el("span", { class: "em", text: e.emoji }), el("span", { class: "n", text: String(n) })]);
-      }));
-      box.appendChild(el("div", { class: "res-top" }, [
-        el("div", { class: "res-stat" }, [el("div", { class: "v", text: String(resp.length) }), el("div", { class: "l", text: "👥 personas" })]),
-        el("div", { class: "res-stat" }, [el("div", { class: "v", text: String(tarjetas.length) }), el("div", { class: "l", text: "🗂️ tarjetas" })]),
-        el("div", { class: "res-block" }, [el("h3", { text: "😊 ¿Cómo nos fue?" }), caras])
-      ]));
-
-      // fila 2: los tres temas en círculos, con sus palabras
-      box.appendChild(el("div", { class: "res-temas" }, C.TEMAS.map(function (t) {
+        caras.appendChild(el("span", { class: "cara" + (n ? "" : " cero") }, [e.emoji, el("b", { text: String(n) })]));
+      });
+      C.TEMAS.forEach(function (t) {
         var lista = tarjetas.filter(function (c) { return c.tema === t.id; });
-        var top = palabras(lista.map(function (c) { return c.texto; }), 5);
+        var top = palabras(lista.map(function (c) { return c.texto; }), 6);
         var max = top.length ? top[0].n : 1;
-        return el("div", { class: "res-tema" }, [
-          el("div", { class: "res-tema-h" }, [
-            el("div", { class: "circ lg", style: "background:" + t.color }, [el("span", { class: "circ-em", text: t.emoji }), el("span", { class: "circ-n", text: String(lista.length) })]),
-            el("b", { text: t.titulo })
-          ]),
-          el("div", { class: "cloud" }, top.length ? top.map(function (x) {
-            return el("span", { style: "font-size:" + (1 + 0.7 * x.n / max).toFixed(2) + "vw;border-color:" + t.color, text: x.w });
-          }) : [el("span", { class: "nada", text: "Aún sin palabras" })])
-        ]);
-      })));
-
-      // fila 3: comentarios
-      var coms = resp.filter(function (r) { return r.comentario; }).sort(function (a, b) { return b.ts - a.ts; }).slice(0, 2);
-      if (coms.length) {
-        box.appendChild(el("div", { class: "res-coms" }, [el("h3", { text: "💬 Lo que nos contaron" })].concat(coms.map(function (r) {
+        var col = cols[t.id]; col.k.textContent = String(lista.length); clear(col.cuerpo);
+        col.cuerpo.appendChild(el("div", { class: "res2-lbl", text: "Palabras que más se repiten" }));
+        col.cuerpo.appendChild(el("div", { class: "cloud" }, top.length ? top.map(function (x) {
+          return el("span", { style: "font-size:" + (1 + 0.6 * x.n / max).toFixed(2) + "vw;border-color:" + t.color, text: x.w });
+        }) : [el("span", { class: "nada", text: "Aún sin palabras" })]));
+        if (lista.length) {
+          col.cuerpo.appendChild(el("div", { class: "res2-lbl", text: "Lo más reciente" }));
+          lista.slice(0, 2).forEach(function (c, i) {
+            col.cuerpo.appendChild(el("div", { class: "card mini", style: "background:" + t.color + ";color:" + t.texto, role: "button", tabindex: "0", title: "Ver en grande", onclick: function () { zoom(lista, i, t); } }, [
+              el("p", { text: c.texto }), el("div", { class: "by", text: (c.nombre ? c.nombre + " · " : "") + rolEmoji(c.rol) + " " + c.rol })
+            ]));
+          });
+        }
+      });
+      clear(coms);
+      var cs = resp.filter(function (r) { return r.comentario; }).sort(function (a, b) { return b.ts - a.ts; }).slice(0, 3);
+      if (cs.length) {
+        coms.appendChild(el("div", { class: "res2-lbl", text: "💬 Lo que nos contaron" }));
+        coms.appendChild(el("div", { class: "res2-coms-row" }, cs.map(function (r) {
           return el("div", { class: "res-com" }, [r.comentario, el("small", { text: (r.nombre ? r.nombre + " · " : "") + rolEmoji(r.rol) + " " + r.rol })]);
-        }))));
+        })));
       }
     }
   }
