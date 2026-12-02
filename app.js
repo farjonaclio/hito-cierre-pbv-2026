@@ -3,10 +3,20 @@
 
   var C = window.HITO_CONFIG;
   var app = document.getElementById("app");
-  var params = new URLSearchParams(location.search);
-  var tiendaId = (params.get("tienda") || "").toLowerCase();
-  var vista = (params.get("vista") || "").toLowerCase();
-  var tienda = C.TIENDAS[tiendaId];
+  var params, tiendaId, vista, tienda;
+  function leerUrl() {
+    params = new URLSearchParams(location.search);
+    tiendaId = (params.get("tienda") || "").toLowerCase();
+    vista = (params.get("vista") || "").toLowerCase();
+    tienda = C.TIENDAS[tiendaId];
+  }
+  leerUrl();
+  // Navegación del relator sin recargar la página (así no se sale de pantalla completa).
+  var GEN = 0, LIMPIAR = [];
+  function escuchar(tipo, fn, cap) { document.addEventListener(tipo, fn, cap); LIMPIAR.push(function () { document.removeEventListener(tipo, fn, cap); }); }
+  function cada(fn, ms) { var id = setInterval(fn, ms); LIMPIAR.push(function () { clearInterval(id); }); }
+  function navegar(q) { history.pushState(null, "", url(q)); arrancar(); }
+  window.addEventListener("popstate", function () { arrancar(); });
   var DEMO = !C.API_URL;
   var DEMO_KEY = "hito-pbv-demo-v3";
   var TEMA = {}; C.TEMAS.forEach(function (t) { TEMA[t.id] = t; });
@@ -297,12 +307,12 @@
       el("div", { class: "r-home" }, [
         el("h2", { text: "¿En qué tienda estamos hoy?" }),
         el("div", { class: "r-ciudades" }, Object.keys(C.TIENDAS).map(function (id) {
-          return el("a", { class: "r-ciudad", href: "?tienda=" + id + "&vista=instrucciones" }, [
+          return el("a", { class: "r-ciudad", href: "?tienda=" + id + "&vista=instrucciones", onclick: function (e) { e.preventDefault(); navegar("?tienda=" + id + "&vista=instrucciones"); } }, [
             circulo("#0058A3", C.TIENDAS[id].emoji, null, "xl"), el("b", { text: C.TIENDAS[id].nombre })
           ]);
         })),
         el("p", { class: "r-otros" }, [
-          el("a", { href: "?tienda=todas&vista=resumen", text: "✨ Resumen de las tres tiendas" }), " · ",
+          el("a", { href: "?tienda=todas&vista=resumen", text: "✨ Resumen de las tres tiendas", onclick: function (e) { e.preventDefault(); navegar("?tienda=todas&vista=resumen"); } }), " · ",
           el("a", { href: "?vista=moderar", text: "🛡️ Moderar respuestas (en otro computador)" })
         ])
       ]),
@@ -318,7 +328,7 @@
       nav = el("nav", { class: "r2-nav", "aria-label": "Pantallas del relator" }, [
         ["instrucciones", "1", "Instrucciones"], ["tendedero", "2", "Tendedero"], ["resumen", "3", "Resumen"], ["cierre", "4", "Cierre"]
       ].map(function (o) {
-        return el("button", { type: "button", class: o[0] === activa ? "on" : "", "aria-current": o[0] === activa ? "page" : null, onclick: function () { ir("?tienda=" + tiendaId + "&vista=" + o[0]); } },
+        return el("button", { type: "button", class: o[0] === activa ? "on" : "", "aria-current": o[0] === activa ? "page" : null, onclick: function () { navegar("?tienda=" + tiendaId + "&vista=" + o[0]); } },
           [el("span", { class: "n", text: o[1] }), o[2]]);
       }));
     }
@@ -334,15 +344,15 @@
       contenido,
       marcoFoot([estado].concat(opts.tools || []).concat([
         el("button", { type: "button", text: "⌨️ Atajos", title: "1-4: pantallas · Espacio: reloj · R: recorrer · F: pantalla completa · Esc: cerrar", onclick: function () { aviso("⌨️ 1-4 pantallas · Espacio reloj · R recorrer · F pantalla completa · Esc cerrar"); } }),
-        el("button", { type: "button", text: "🏬 Cambiar de tienda", onclick: function () { ir("?vista=relator"); } }),
+        el("button", { type: "button", text: "🏬 Cambiar de tienda", onclick: function () { navegar("?vista=relator"); } }),
         full
       ]))
     ]));
-    document.addEventListener("keydown", function (e) {
+    escuchar("keydown", function (e) {
       var tg = e.target;
       if (ZOOM_ABIERTO || e.metaKey || e.ctrlKey || e.altKey || (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA"))) return;
       var vistas = { "1": "instrucciones", "2": "tendedero", "3": "resumen", "4": "cierre" };
-      if (tienda && vistas[e.key] && vistas[e.key] !== activa) ir("?tienda=" + tiendaId + "&vista=" + vistas[e.key]);
+      if (tienda && vistas[e.key] && vistas[e.key] !== activa) navegar("?tienda=" + tiendaId + "&vista=" + vistas[e.key]);
       else if (e.key === " " && RELOJ_ACTIVO) { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); RELOJ_ACTIVO.toggle(); }
       else if (e.key === "f" || e.key === "F") full.click();
       else if ((e.key === "r" || e.key === "R") && ATAJOS.r) ATAJOS.r();
@@ -400,17 +410,20 @@
       else if (e.key === "ArrowLeft" && i > 0) { i--; pinta(); }
     }
     function cerrar() { document.removeEventListener("keydown", tecla, true); if (caja.parentNode) caja.parentNode.removeChild(caja); ZOOM_ABIERTO = false; }
+    LIMPIAR.push(cerrar);
     caja.addEventListener("click", function (e) { if (e.target === caja) cerrar(); });
     document.addEventListener("keydown", tecla, true);
     ZOOM_ABIERTO = true;
     pinta(); document.body.appendChild(caja);
   }
   function bucle(fn, estado) {
+    var g = GEN;
     function ciclo() {
+      if (g !== GEN) return;
       fn().then(function () {
         estado.textContent = "🟢 En vivo";
       }).catch(function () { estado.textContent = "🟠 Reconectando…"; })
-        .then(function () { setTimeout(ciclo, C.REFRESH_MS); });
+        .then(function () { if (g === GEN) setTimeout(ciclo, C.REFRESH_MS); });
     }
     ciclo();
   }
@@ -455,7 +468,7 @@
     }
     function cerrar() { box.classList.remove("expandido"); }
     expandir.addEventListener("click", function () { if (box.classList.contains("expandido")) cerrar(); else abrir(); });
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !editando) cerrar(); });
+    escuchar("keydown", function (e) { if (e.key === "Escape" && !editando) cerrar(); });
     // Editar el tiempo: escribir "3" (minutos) o "2:30".
     cifra.addEventListener("click", function () {
       editando = true;
@@ -502,7 +515,7 @@
       if (alCambiar && ultimo !== r.momento) { ultimo = r.momento; alCambiar(m); }
     }
     pintar();
-    setInterval(pintar, 250);
+    cada(pintar, 250);
     return box;
   }
 
@@ -559,7 +572,7 @@
         cols[t.id].amp.textContent = foco === t.id ? "✕ Ver las tres" : "⤢ Ampliar";
       });
     }
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && foco && !ZOOM_ABIERTO) enfocar(foco); });
+    escuchar("keydown", function (e) { if (e.key === "Escape" && foco && !ZOOM_ABIERTO) enfocar(foco); });
     function destacar(m) {
       C.TEMAS.forEach(function (t) {
         cols[t.id].sec.classList.toggle("activa", m.tema === t.id);
@@ -570,7 +583,7 @@
     var bRec = el("button", { type: "button", text: "▶ Recorrer", title: "Las cuerdas bajan solas (tecla R)", onclick: function () { toggleRec(); } });
     function toggleRec() { recorriendo = !recorriendo; bRec.textContent = recorriendo ? "⏸ Detener recorrido" : "▶ Recorrer"; bRec.classList.toggle("on", recorriendo); }
     ATAJOS.r = toggleRec;
-    setInterval(function () {
+    cada(function () {
       if (!recorriendo || ZOOM_ABIERTO) return;
       C.TEMAS.forEach(function (t) {
         var c = cols[t.id].cards, id = t.id, now = Date.now(), max = c.scrollHeight - c.clientHeight;
@@ -615,48 +628,43 @@
   }
 
   // ---------- 4 · cierre ----------
-  // Carrusel: la tarjeta central en grande y las vecinas asomándose a los costados.
+  // Agradecimiento + las palabras que más se repiten en las tres preguntas.
   function vistaCierre() {
-    var nP = el("b", { text: "0" }), nT = el("b", { text: "0" });
-    var pista = el("div", { class: "car-pista" }), puntos = el("div", { class: "car-puntos" });
-    var verde = TEMA.sueno;
-    var box = el("div", { class: "cierre" }, [
+    var nP = el("b", { text: "0" }), nT = el("b", { text: "0" }), nubes = {};
+    var grid = el("div", { class: "cie-grid" }, C.TEMAS.map(function (t) {
+      var n = el("div", { class: "cie-nube" });
+      nubes[t.id] = n;
+      return el("section", { class: "cie-col", style: "border-color:" + t.color }, [
+        el("div", { class: "cie-t", style: "background:" + t.color + ";color:" + t.texto }, [t.emoji + " " + t.titulo]), n
+      ]);
+    }));
+    var box = el("div", { class: "cierre cierre2" }, [
       el("div", { class: "cierre-big", text: "¡Gracias, " + tienda.nombre + "! 💙" }),
       el("div", { class: "cierre-stats" }, [
         el("span", { class: "r2-chip grande" }, ["👥 ", nP, " personas"]),
         el("span", { class: "r2-chip grande" }, ["🗂️ ", nT, " tarjetas"])
       ]),
-      el("div", { class: "car" }, [el("div", { class: "car-t", text: "🌱 Así nos proyectamos 2027" }), pista, puntos]),
+      el("div", { class: "res2-lbl cie-lbl", text: "Las palabras que más se repitieron" }),
+      grid,
       el("div", { class: "cierre-lema", text: "Hagamos que siga pasando" })
     ]);
     var estado = pantalla("cierre", box);
-    var suenos = [], k = 0, primera = true;
-    function tarjeta(c, cls) {
-      return el("div", { class: "car-card " + cls, style: "background:" + verde.color + ";color:" + verde.texto }, [
-        el("p", { text: "“" + c.texto + "”" }),
-        el("small", { text: (c.nombre ? c.nombre + " · " : "") + rolEmoji(c.rol) + " " + c.rol })
-      ]);
-    }
-    function pintar(dir) {
-      clear(pista); clear(puntos);
-      var n = suenos.length;
-      if (!n) { pista.appendChild(el("p", { class: "car-vacio", text: "📱 Aún no hay respuestas para 2027" })); return; }
-      var i = ((k % n) + n) % n;
-      if (n > 2) pista.appendChild(tarjeta(suenos[(i - 1 + n) % n], "lado izq"));
-      pista.appendChild(tarjeta(suenos[i], "centro"));
-      if (n > 1) pista.appendChild(tarjeta(suenos[(i + 1) % n], "lado der"));
-      pista.classList.remove("mueve"); void pista.offsetWidth; if (dir) pista.classList.add("mueve");
-      if (n <= 12) for (var j = 0; j < n; j++) puntos.appendChild(el("span", { class: j === i ? "on" : "" }));
-      else puntos.appendChild(el("span", { class: "txt", text: (i + 1) + " / " + n }));
-    }
-    setInterval(function () { if (suenos.length > 1) { k++; pintar(1); } }, 6000);
+    var firma = "";
     bucle(function () {
       return traer(tiendaId).then(function (resp) {
         var tj = aTarjetas(resp);
         nP.textContent = String(resp.length); nT.textContent = String(tj.length);
-        var antes = suenos.length;
-        suenos = tj.filter(function (c) { return c.tema === "sueno"; });
-        if (primera || antes !== suenos.length) { primera = false; pintar(0); }
+        C.TEMAS.forEach(function (t) {
+          var top = palabras(tj.filter(function (c) { return c.tema === t.id; }).map(function (c) { return c.texto; }), 8);
+          var f = JSON.stringify(top);
+          if (nubes[t.id].dataset.f === f) return;
+          nubes[t.id].dataset.f = f; clear(nubes[t.id]);
+          var max = top.length ? top[0].n : 1;
+          if (!top.length) { nubes[t.id].appendChild(el("span", { class: "nada", text: "📱 Aún sin palabras" })); return; }
+          top.forEach(function (x, i) {
+            nubes[t.id].appendChild(el("span", { class: "cie-w" + (i === 0 ? " top" : ""), style: "font-size:" + (1.4 + 1.6 * x.n / max).toFixed(2) + "vw;color:" + (t.id === "mejora" ? "#7a5c00" : t.color), text: x.w }));
+          });
+        });
       });
     }, estado);
   }
@@ -691,8 +699,7 @@
         cuerpo
       ]);
     }));
-    var coms = el("div", { class: "res2-coms" });
-    var box = el("div", { class: "res2-wrap" }, [grid, coms]);
+    var box = el("div", { class: "res2-wrap solo-palabras" }, [grid]);
     var estado = pantalla("resumen", box, {
       strip: franja("✨", "Resumen en vivo", [el("span", { class: "r2-chip" }, ["👥 ", nP, " personas"]), el("span", { class: "r2-chip" }, ["🗂️ ", nT, " tarjetas"]), caras], tienda ? [qrMini()] : [])
     });
@@ -709,30 +716,14 @@
       });
       C.TEMAS.forEach(function (t) {
         var lista = tarjetas.filter(function (c) { return c.tema === t.id; });
-        var top = palabras(lista.map(function (c) { return c.texto; }), 6);
+        var top = palabras(lista.map(function (c) { return c.texto; }), 12);
         var max = top.length ? top[0].n : 1;
         var col = cols[t.id]; col.k.textContent = String(lista.length); clear(col.cuerpo);
         col.cuerpo.appendChild(el("div", { class: "res2-lbl", text: "Palabras que más se repiten" }));
         col.cuerpo.appendChild(el("div", { class: "cloud" }, top.length ? top.map(function (x) {
-          return el("span", { style: "font-size:" + (1 + 0.6 * x.n / max).toFixed(2) + "vw;border-color:" + t.color, text: x.w });
+          return el("span", { style: "font-size:" + (1.2 + 1.1 * x.n / max).toFixed(2) + "vw;border-color:" + t.color, text: x.w });
         }) : [el("span", { class: "nada", text: "Aún sin palabras" })]));
-        if (lista.length) {
-          col.cuerpo.appendChild(el("div", { class: "res2-lbl", text: "Lo más reciente" }));
-          lista.slice(0, 2).forEach(function (c, i) {
-            col.cuerpo.appendChild(el("div", { class: "card mini", style: "background:" + t.color + ";color:" + t.texto, role: "button", tabindex: "0", title: "Ver en grande", onclick: function () { zoom(lista, i, t); } }, [
-              el("p", { text: c.texto }), el("div", { class: "by", text: (c.nombre ? c.nombre + " · " : "") + rolEmoji(c.rol) + " " + c.rol })
-            ]));
-          });
-        }
       });
-      clear(coms);
-      var cs = resp.filter(function (r) { return r.comentario; }).sort(function (a, b) { return b.ts - a.ts; }).slice(0, 3);
-      if (cs.length) {
-        coms.appendChild(el("div", { class: "res2-lbl", text: "💬 Lo que nos contaron" }));
-        coms.appendChild(el("div", { class: "res2-coms-row" }, cs.map(function (r) {
-          return el("div", { class: "res-com" }, [r.comentario, el("small", { text: (r.nombre ? r.nombre + " · " : "") + rolEmoji(r.rol) + " " + r.rol })]);
-        })));
-      }
     }
   }
 
@@ -761,6 +752,37 @@
       return el("button", { type: "button", class: o[0] === actual ? "on" : "", text: o[1], onclick: function () { ir("?vista=moderar" + (o[0] === "todas" ? "" : "&tienda=" + o[0])); } });
     }));
 
+    // Dejar una tienda en blanco: oculta todas sus respuestas (no las borra; se pueden volver a mostrar).
+    var ultimas = [];
+    var bBlanco = el("button", { type: "button", class: "mod-btn warn", text: "🧹 Dejar en blanco", onclick: function () { masa("NO", bBlanco); } });
+    var bTodas = el("button", { type: "button", class: "mod-btn", text: "👁️ Volver a mostrar todas", onclick: function () { masa("SI", bTodas); } });
+    var masivo = el("div", { class: "mod-masivo" + (tienda ? "" : " hidden") }, [
+      el("span", { text: tienda ? "Para " + tienda.emoji + " " + tienda.nombre + ":" : "" }), bBlanco, bTodas,
+      el("small", { text: "Ocultar no borra: las respuestas quedan guardadas en la hoja." })
+    ]);
+    function masa(valor, b) {
+      var objetivo = ultimas.filter(function (r) { return r.tienda === tiendaId && (String(r.visible).toUpperCase() === "NO") !== (valor === "NO"); });
+      if (!objetivo.length) { estado.textContent = valor === "NO" ? "✅ La tienda ya está en blanco." : "✅ No hay respuestas ocultas."; return; }
+      if (!b.dataset.ok) {
+        b.dataset.ok = "1"; var txt = b.textContent;
+        b.textContent = (valor === "NO" ? "¿Ocultar " : "¿Mostrar ") + objetivo.length + "? Toca otra vez";
+        setTimeout(function () { delete b.dataset.ok; b.textContent = txt; }, 4000);
+        return;
+      }
+      delete b.dataset.ok; bBlanco.disabled = bTodas.disabled = true;
+      var hechas = 0, fallas = 0;
+      (function sig(i) {
+        if (i >= objetivo.length) {
+          bBlanco.disabled = bTodas.disabled = false;
+          bBlanco.textContent = "🧹 Dejar en blanco"; bTodas.textContent = "👁️ Volver a mostrar todas";
+          cargar(); setTimeout(function () { estado.textContent = (fallas ? "⚠️ " + fallas + " no se pudieron cambiar. " : "✅ Listo: ") + hechas + (valor === "NO" ? " ocultas." : " visibles."); }, 1500);
+          return;
+        }
+        estado.textContent = "⏳ " + (i + 1) + " de " + objetivo.length + "…";
+        modVisible(clave, objetivo[i].id, valor).then(function (d) { if (d.ok) hechas++; else fallas++; }).catch(function () { fallas++; }).then(function () { sig(i + 1); });
+      })(0);
+    }
+
     app.appendChild(el("div", { class: "mod" }, [
       demoBanner(),
       el("header", { class: "mod-head" }, [
@@ -769,6 +791,7 @@
         clioFoot("")
       ]),
       el("div", { class: "mod-bar" }, [selector, el("button", { type: "button", class: "mod-btn", text: "🔄 Actualizar", onclick: cargar }), estado]),
+      masivo,
       lista
     ]));
 
@@ -787,7 +810,9 @@
       estado.textContent = "Cargando…";
       modListar(clave, actual).then(function (d) {
         if (!d.ok) { sessionStorage.removeItem(CLAVE_KEY); clave = ""; estado.textContent = ""; return pedirClave(d.error === "clave" ? "Clave incorrecta." : "No se pudo cargar (" + d.error + ")."); }
-        pintar(d.respuestas.sort(function (a, b) { return b.ts - a.ts; }));
+        ultimas = d.respuestas;
+        var vis = function (r) { return String(r.visible).toUpperCase() === "NO" ? 1 : 0; };
+        pintar(d.respuestas.sort(function (a, b) { return vis(a) - vis(b) || b.ts - a.ts; }));
         estado.textContent = d.respuestas.length + " respuestas · " + new Date().toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" });
       }).catch(function () { estado.textContent = "🟠 Sin conexión"; });
     }
@@ -821,6 +846,11 @@
   }
 
   // ---------- arranque ----------
+  function arrancar() {
+    GEN++;
+    LIMPIAR.splice(0).forEach(function (f) { try { f(); } catch (e) {} });
+    RELOJ_ACTIVO = null; ATAJOS = {}; ZOOM_ABIERTO = false;
+    leerUrl(); clear(app); window.scrollTo(0, 0);
   if (vista === "moderar") vistaModerar();
   else if (vista === "relator") vistaRelatorInicio();
   else if ((vista === "resumen" || vista === "tablero") && (tienda || tiendaId === "todas")) vistaResumen();
@@ -829,4 +859,6 @@
   else if (tienda && (vista === "tendedero" || vista === "pantalla")) vistaTendedero();
   else if (vista) vistaRelatorInicio();
   else vistaParticipar();
+  }
+  arrancar();
 })();

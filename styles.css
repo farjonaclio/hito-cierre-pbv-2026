@@ -556,3 +556,20 @@ body.ap-body { background: #E9EEF4; }
 .reloj.expandido .rl-btns button { font-size: 1.8vw !important; padding: 1.2vh 2vw !important; }
 .reloj.expandido .rl-exp { display: none !important; }
 .reloj.expandido .rl-cerrar { display: block !important; }
+
+/* v10 · resumen solo palabras + cierre con palabras de las tres preguntas */
+.res2-wrap.solo-palabras .res2 { flex: 1; }
+.res2-wrap.solo-palabras .res2-body { padding-top: 3vh; gap: 2vh; }
+.res2-wrap.solo-palabras .cloud { gap: 1vw; }
+.cierre2 { gap: 2.4vh; justify-content: flex-start; padding-top: 3vh; }
+.cie-lbl { font-size: 1vw; margin-top: 1vh; }
+.cie-grid { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.8vw; flex: 1; min-height: 0; }
+.cie-col { border: .3vw solid; border-radius: 18px; background: #fff; display: flex; flex-direction: column; overflow: hidden; min-height: 0; }
+.cie-t { font-weight: 800; font-size: 1.3vw; padding: 1.2vh 1vw; }
+.cie-nube { flex: 1; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; align-items: baseline; gap: .8vh 1.4vw; padding: 2vh 1.4vw; overflow: hidden; }
+.cie-w { font-weight: 800; line-height: 1.1; }
+.cie-w.top { text-decoration: underline; text-decoration-thickness: .25vw; text-underline-offset: .6vh; }
+.cie-nube .nada { color: var(--gris); font-size: 1.1vw; }
+@media (max-width: 900px) { .cie-grid { grid-template-columns: 1fr; } .cie-t { font-size: 16px; } .cie-w { font-size: 20px !important; } .cie-lbl { font-size: 12px; } }
+.mod-masivo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: #FFF6C2; border-radius: 12px; padding: 10px 14px; margin: 0 0 14px; font-weight: 700; }
+.mod-masivo small { font-weight: 400; color: var(--gris); }
