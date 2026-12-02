@@ -576,3 +576,10 @@ body.ap-body { background: #E9EEF4; }
 .car-t { font-size: 1.6vw; transition: color .3s; }
 .r2-chip.caras.xl { gap: 1.3vw; padding: 1vh 1.8vw; } .r2-chip.caras.xl .cara { font-size: 2.3vw; gap: .35vw; } .r2-chip.caras.xl .cara b { font-size: 1.5vw; }
 @media (max-width: 900px) { .r2-chip.caras.xl .cara { font-size: 22px; } .r2-chip.caras.xl .cara b { font-size: 15px; } }
+/* v12 · QR visible con el reloj en grande */
+.rl-qr { display: none; }
+.reloj.expandido:has(.rl-qr) { padding-right: calc(34vh + 7vw) !important; }
+.reloj.expandido:has(.rl-qr) .rl-cifra { font-size: 19vw !important; }
+.reloj.expandido .rl-qr { display: flex !important; flex-direction: column; align-items: center; gap: 1.4vh; position: absolute; right: 4vw; top: 50%; transform: translateY(-50%); background: #fff; border-radius: 22px; padding: 2.4vh 1.8vw; box-shadow: 0 10px 30px rgba(0,0,0,.14); }
+.reloj.expandido .rl-qr .code { width: 32vh; height: 32vh; } .reloj.expandido .rl-qr .code svg { width: 100%; height: 100%; display: block; }
+.reloj.expandido .rl-qr b { font-size: 1.5vw; color: var(--azul); white-space: nowrap; }

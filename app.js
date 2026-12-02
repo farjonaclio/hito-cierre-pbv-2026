@@ -460,7 +460,8 @@
         el("button", { type: "button", class: "rl-mas", text: "+1", title: "Sumar 1 minuto", onclick: function () { sumar(60000); } }),
         el("button", { type: "button", text: "↺", "aria-label": "Reiniciar", onclick: function () { r = relojNuevo(r.momento); relojGuardar(r); pintar(); } })
       ]),
-      el("button", { type: "button", class: "rl-cerrar", text: "✕ Volver", onclick: function () { cerrar(); } })
+      el("button", { type: "button", class: "rl-cerrar", text: "✕ Volver", onclick: function () { cerrar(); } }),
+      tienda ? el("div", { class: "rl-qr" }, [qrSvg(url("?tienda=" + tiendaId), el("div", { class: "code", "aria-label": "Código QR para participar" })), el("b", { text: "📱 Escanea y participa" })]) : null
     ]);
     function abrir() {
       box.classList.add("expandido");
