@@ -573,3 +573,6 @@ body.ap-body { background: #E9EEF4; }
 @media (max-width: 900px) { .cie-grid { grid-template-columns: 1fr; } .cie-t { font-size: 16px; } .cie-w { font-size: 20px !important; } .cie-lbl { font-size: 12px; } }
 .mod-masivo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: #FFF6C2; border-radius: 12px; padding: 10px 14px; margin: 0 0 14px; font-weight: 700; }
 .mod-masivo small { font-weight: 400; color: var(--gris); }
+.car-t { font-size: 1.6vw; transition: color .3s; }
+.r2-chip.caras.xl { gap: 1.3vw; padding: 1vh 1.8vw; } .r2-chip.caras.xl .cara { font-size: 2.3vw; gap: .35vw; } .r2-chip.caras.xl .cara b { font-size: 1.5vw; }
+@media (max-width: 900px) { .r2-chip.caras.xl .cara { font-size: 22px; } .r2-chip.caras.xl .cara b { font-size: 15px; } }

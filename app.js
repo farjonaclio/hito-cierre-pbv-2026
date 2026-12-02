@@ -628,43 +628,54 @@
   }
 
   // ---------- 4 · cierre ----------
-  // Agradecimiento + las palabras que más se repiten en las tres preguntas.
+  // Carrusel: la tarjeta central en grande y las vecinas asomándose; alterna las tres preguntas.
   function vistaCierre() {
-    var nP = el("b", { text: "0" }), nT = el("b", { text: "0" }), nubes = {};
-    var grid = el("div", { class: "cie-grid" }, C.TEMAS.map(function (t) {
-      var n = el("div", { class: "cie-nube" });
-      nubes[t.id] = n;
-      return el("section", { class: "cie-col", style: "border-color:" + t.color }, [
-        el("div", { class: "cie-t", style: "background:" + t.color + ";color:" + t.texto }, [t.emoji + " " + t.titulo]), n
-      ]);
-    }));
-    var box = el("div", { class: "cierre cierre2" }, [
+    var nP = el("b", { text: "0" }), nT = el("b", { text: "0" });
+    var pista = el("div", { class: "car-pista" }), puntos = el("div", { class: "car-puntos" });
+    var titulo = el("div", { class: "car-t" }), caras = el("span", { class: "r2-chip caras xl" });
+    var box = el("div", { class: "cierre" }, [
       el("div", { class: "cierre-big", text: "¡Gracias, " + tienda.nombre + "! 💙" }),
       el("div", { class: "cierre-stats" }, [
         el("span", { class: "r2-chip grande" }, ["👥 ", nP, " personas"]),
-        el("span", { class: "r2-chip grande" }, ["🗂️ ", nT, " tarjetas"])
+        el("span", { class: "r2-chip grande" }, ["🗂️ ", nT, " tarjetas"]),
+        caras
       ]),
-      el("div", { class: "res2-lbl cie-lbl", text: "Las palabras que más se repitieron" }),
-      grid,
+      el("div", { class: "car" }, [titulo, pista, puntos]),
       el("div", { class: "cierre-lema", text: "Hagamos que siga pasando" })
     ]);
     var estado = pantalla("cierre", box);
-    var firma = "";
+    var lista = [], k = 0, firma = "";
+    function tarjeta(c, cls) {
+      var t = TEMA[c.tema];
+      return el("div", { class: "car-card " + cls, style: "background:" + t.color + ";color:" + t.texto }, [
+        el("p", { text: "“" + c.texto + "”" }),
+        el("small", { text: t.emoji + " · " + (c.nombre ? c.nombre + " · " : "") + rolEmoji(c.rol) + " " + c.rol })
+      ]);
+    }
+    function pintar(dir) {
+      clear(pista); clear(puntos);
+      var n = lista.length;
+      if (!n) { titulo.textContent = "✨ Lo que construimos juntos"; pista.appendChild(el("p", { class: "car-vacio", text: "📱 Aún no hay respuestas" })); return; }
+      var i = ((k % n) + n) % n, t = TEMA[lista[i].tema];
+      titulo.textContent = t.emoji + " " + t.titulo; titulo.style.color = t.id === "mejora" ? "#7a5c00" : t.color;
+      if (n > 2) pista.appendChild(tarjeta(lista[(i - 1 + n) % n], "lado izq"));
+      pista.appendChild(tarjeta(lista[i], "centro"));
+      if (n > 1) pista.appendChild(tarjeta(lista[(i + 1) % n], "lado der"));
+      pista.classList.remove("mueve"); void pista.offsetWidth; if (dir) pista.classList.add("mueve");
+      if (n <= 15) for (var j = 0; j < n; j++) puntos.appendChild(el("span", { class: j === i ? "on" : "" }));
+      else puntos.appendChild(el("span", { class: "txt", text: (i + 1) + " / " + n }));
+    }
+    cada(function () { if (lista.length > 1) { k++; pintar(1); } }, 4000);
     bucle(function () {
       return traer(tiendaId).then(function (resp) {
         var tj = aTarjetas(resp);
-        nP.textContent = String(resp.length); nT.textContent = String(tj.length);
-        C.TEMAS.forEach(function (t) {
-          var top = palabras(tj.filter(function (c) { return c.tema === t.id; }).map(function (c) { return c.texto; }), 8);
-          var f = JSON.stringify(top);
-          if (nubes[t.id].dataset.f === f) return;
-          nubes[t.id].dataset.f = f; clear(nubes[t.id]);
-          var max = top.length ? top[0].n : 1;
-          if (!top.length) { nubes[t.id].appendChild(el("span", { class: "nada", text: "📱 Aún sin palabras" })); return; }
-          top.forEach(function (x, i) {
-            nubes[t.id].appendChild(el("span", { class: "cie-w" + (i === 0 ? " top" : ""), style: "font-size:" + (1.4 + 1.6 * x.n / max).toFixed(2) + "vw;color:" + (t.id === "mejora" ? "#7a5c00" : t.color), text: x.w }));
-          });
-        });
+        nP.textContent = String(resp.length); nT.textContent = String(tj.length); pintarCaras(caras, resp);
+        // Intercala: logro, mejora, 2027, logro, mejora, 2027…
+        var por = C.TEMAS.map(function (t) { return tj.filter(function (c) { return c.tema === t.id; }); });
+        var mezcla = [], max = Math.max.apply(null, por.map(function (x) { return x.length; }).concat([0]));
+        for (var r = 0; r < max; r++) por.forEach(function (x) { if (x[r]) mezcla.push(x[r]); });
+        var f = mezcla.map(function (c) { return c.id; }).join("|");
+        if (f !== firma) { firma = f; lista = mezcla; pintar(0); }
       });
     }, estado);
   }
@@ -685,10 +696,20 @@
     return Object.keys(cuenta).sort(function (a, b) { return cuenta[b] - cuenta[a]; }).slice(0, n).map(function (k) { return { w: forma[k], n: cuenta[k] }; });
   }
 
+  // Caritas de "¿Cómo te fue?": 🤩 4 🙂 7 😐 1 …
+  function pintarCaras(nodo, resp) {
+    clear(nodo);
+    var conExp = resp.filter(function (r) { return r.experiencia; });
+    C.EXPERIENCIA.slice().reverse().forEach(function (e) {
+      var n = conExp.filter(function (r) { return r.experiencia === e.v; }).length;
+      nodo.appendChild(el("span", { class: "cara" + (n ? "" : " cero") }, [e.emoji, el("b", { text: String(n) })]));
+    });
+  }
+
   function vistaResumen() {
     var actual = tienda ? tiendaId : "todas";
     var nP = el("b", { text: "0" }), nT = el("b", { text: "0" });
-    var caras = el("span", { class: "r2-chip caras" });
+    var caras = el("span", { class: "r2-chip caras xl" });
     var cols = {};
     var grid = el("div", { class: "lines res2" }, C.TEMAS.map(function (t) {
       var k = el("span", { class: "circ-n", text: "0" }), cuerpo = el("div", { class: "res2-body" });
@@ -708,12 +729,7 @@
     function pintar(resp) {
       var tarjetas = aTarjetas(resp);
       nP.textContent = String(resp.length); nT.textContent = String(tarjetas.length);
-      clear(caras);
-      var conExp = resp.filter(function (r) { return r.experiencia; });
-      C.EXPERIENCIA.slice().reverse().forEach(function (e) {
-        var n = conExp.filter(function (r) { return r.experiencia === e.v; }).length;
-        caras.appendChild(el("span", { class: "cara" + (n ? "" : " cero") }, [e.emoji, el("b", { text: String(n) })]));
-      });
+      pintarCaras(caras, resp);
       C.TEMAS.forEach(function (t) {
         var lista = tarjetas.filter(function (c) { return c.tema === t.id; });
         var top = palabras(lista.map(function (c) { return c.texto; }), 12);
